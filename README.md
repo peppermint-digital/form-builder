@@ -135,6 +135,28 @@ Doppeltes zusammen. Ein leerer Eintrag — beim Tippen durch den abschließenden
 Zeilenumbruch der Normalfall — bringt Radix zum Werfen und damit die ganze
 Seite.
 
+## Sprache
+
+Die festen Texte des Pakets — Knöpfe, Hinweise, Leerzustände, Typnamen —
+gibt es auf Deutsch und Englisch. Die oberste Komponente nimmt `locale` an
+(`'de'` oder `'en'`), alles darunter erbt sie:
+
+```tsx
+<FormularRenderer locale="en" definition={definition} werte={werte} onChange={setWert} />
+<FormularEditor locale="en" … />
+<UmfrageBuilder locale="en" woerter={{ einzahl: 'Question', mehrzahl: 'Questions' }} … />
+<GraphEditor locale="en" … />
+```
+
+**Ohne Angabe bleibt alles deutsch** — eine Anwendung, die die Option nicht
+kennt, sieht genau das, was sie vorher gesehen hat. Ausdrücklich übergebene
+Texte (`pflichtMeldung`, `woerter`) gehen vor. Was der Anwender selbst
+eintippt (Beschriftungen, Optionen), wird nicht übersetzt. Die exportierten
+Listen `STANDARD_TYPEN` und `TYPVORSCHLAEGE` bleiben deutsch; die reinen
+Funktionen (`vorschlaege`, `pruefungText`, `kantenAusDefinition`,
+`knotenAusDefinition`, `regelKnoten`) nehmen die Sprache als letzten
+Parameter. Auf der Laravel-Seite: `$pruefer->pruefen($neu, $bisher, $belegung, 'en')`.
+
 ## Installation
 
 ```bash
