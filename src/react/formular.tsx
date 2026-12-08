@@ -1,6 +1,7 @@
 import { useState, type ReactElement, type ReactNode } from 'react';
 
 import {
+    anzeigeVon,
     definitionLesen,
     pruefungenTreffen,
     schritteAufloesen,
@@ -301,6 +302,13 @@ function Formular({
                                 ? { description: eintrag.description }
                                 : {})}
                             spalten={eintrag.matrix.spalten}
+                            {...(eintrag.matrix.spaltenLabels
+                                ? {
+                                      spaltenLabels: eintrag.matrix.spalten.map((spalte) =>
+                                          anzeigeVon(eintrag.matrix?.spaltenLabels, spalte),
+                                      ),
+                                  }
+                                : {})}
                             zeilen={zeilen}
                         />,
                     ];

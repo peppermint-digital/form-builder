@@ -45,6 +45,20 @@ class FormularFeld
          * die Auswertung einen Durchschnitt ueber Text.
          */
         public readonly int $stufen = self::STUFEN_VORGABE,
+        /**
+         * Die ANZEIGE je Optionswert (Wert => Beschriftung), etwa „Yes" fuer
+         * „Ja" auf einer englischen Seite.
+         *
+         * Nur Darstellung und nur durchgereicht, damit nichts verloren geht,
+         * wenn eine Leseseite `toArray()` zurueckschreibt. Regeln, `in:` und
+         * Bedingungen sehen sie NIE — die haengen an `optionen()`, also am Wert.
+         *
+         * Achtung, PHP: Ein Schluessel „1" wird hier zur Zahl 1. Beim Lesen
+         * deshalb immer mit dem Wert als Zeichenkette nachschlagen.
+         *
+         * @var array<array-key, string>
+         */
+        public readonly array $optionLabels = [],
     ) {}
 
     /** Fuenf Stufen, wenn nichts anderes dasteht. */
@@ -83,6 +97,26 @@ class FormularFeld
             hinweis: is_string($roh['hinweis'] ?? null) ? $roh['hinweis'] : null,
             quelle: self::quelleAus($roh['quelle'] ?? null),
             stufen: self::stufenAus($roh['stufen'] ?? null),
+            optionLabels: self::optionLabelsAus($roh['optionLabels'] ?? null),
+        );
+    }
+
+    /**
+     * Nur Eintraege, die Text auf Text abbilden — der Rest kam von aussen und
+     * waere beim Anzeigen ein leerer Knopf oder ein „Array".
+     *
+     * @return array<array-key, string>
+     */
+    private static function optionLabelsAus(mixed $wert): array
+    {
+        if (! is_array($wert)) {
+            return [];
+        }
+
+        return array_filter(
+            $wert,
+            fn (mixed $label, int|string $option): bool => is_string($label) && trim($label) !== '' && trim((string) $option) !== '',
+            ARRAY_FILTER_USE_BOTH,
         );
     }
 
@@ -210,6 +244,7 @@ class FormularFeld
             'placeholder' => $this->placeholder,
             'hinweis' => $this->hinweis,
             'quelle' => $this->quelle,
+            'optionLabels' => $this->optionLabels,
         ], fn ($wert) => $wert !== null && $wert !== []);
     }
 }

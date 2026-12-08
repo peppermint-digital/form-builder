@@ -627,7 +627,7 @@ export function rahmenAendern(
          * eine Einbahnstrasse — eine Gruppe zur Matrix zu machen ginge, sie
          * wieder zu Fragen untereinander nicht.
          */
-        matrix?: { spalten: string[] } | null;
+        matrix?: { spalten: string[]; spaltenLabels?: Record<string, string> } | null;
     },
 ): FormularDefinition {
     const gesichert = layoutSicherstellen(definition);
@@ -661,7 +661,12 @@ export function rahmenAendern(
                 return ohne as LayoutKnoten;
             }
 
-            return { ...geaendert, matrix };
+            // Neue Spalten ERSETZEN nur die Spalten. Was sonst an der Matrix
+            // haengt (`spaltenLabels`, von der Anwendung gepflegt), bleibt —
+            // der Editor kennt es nicht und darf es deshalb nicht verwerfen.
+            const bisher = eintrag.type === 'group' ? eintrag.matrix : undefined;
+
+            return { ...geaendert, matrix: { ...bisher, ...matrix } };
         });
 
     return { ...gesichert, layout: gehen(gesichert.layout) };

@@ -289,7 +289,7 @@ export interface AufgeloesteGruppe {
     title?: string;
     description?: string;
     /** Gesetzt, wenn die Gruppe als Matrix gezeichnet werden soll. */
-    matrix?: { spalten: string[] };
+    matrix?: { spalten: string[]; spaltenLabels?: Record<string, string> };
     children: AufgeloesterKnoten[];
 }
 
@@ -533,7 +533,9 @@ export function felderInReihenfolge(
  * nebeneinander — vollstaendig, nur unschoener. Das ist die Zusage, die das
  * Layout ueberhaupt wegwerfbar macht.
  */
-function matrixAus(gruppe: LayoutGruppe): { matrix?: { spalten: string[] } } {
+function matrixAus(gruppe: LayoutGruppe): {
+    matrix?: { spalten: string[]; spaltenLabels?: Record<string, string> };
+} {
     const roh = gruppe.matrix?.spalten;
 
     if (!Array.isArray(roh)) {
@@ -544,7 +546,47 @@ function matrixAus(gruppe: LayoutGruppe): { matrix?: { spalten: string[] } } {
         ...new Set(roh.map((s) => String(s).trim()).filter((s) => s !== '')),
     ];
 
-    return spalten.length >= 2 ? { matrix: { spalten } } : {};
+    if (spalten.length < 2) {
+        return {};
+    }
+
+    const labels = gruppe.matrix?.spaltenLabels;
+
+    return {
+        matrix: {
+            spalten,
+            ...(labels !== undefined && labels !== null ? { spaltenLabels: labels } : {}),
+        },
+    };
+}
+
+/**
+ * Die Anzeige zu einem Wert aus einer Zuordnung `wert → anzeige` — oder der
+ * Wert selbst.
+ *
+ * Streng, weil die Zuordnung aus gespeichertem JSON kommt: Nur ein EIGENER
+ * Eintrag, der ein nicht-leerer Text ist, zaehlt. Ohne `Object.hasOwn` hiesse
+ * eine Option „constructor" ploetzlich wie eine Funktion, und ein leerer
+ * Eintrag liesse einen Auswahlknopf ohne Beschriftung stehen.
+ *
+ * Ein Array ist auch erlaubt: PHP macht aus den Schluesseln „0", „1" … Zahlen
+ * und schreibt die Zuordnung dann als Liste — `liste['1']` trifft trotzdem.
+ */
+export function anzeigeVon(
+    labels: Record<string, string> | undefined | null,
+    wert: string,
+): string {
+    if (labels === undefined || labels === null || typeof labels !== 'object') {
+        return wert;
+    }
+
+    if (!Object.prototype.hasOwnProperty.call(labels, wert)) {
+        return wert;
+    }
+
+    const label = labels[wert];
+
+    return typeof label === 'string' && label.trim() !== '' ? label : wert;
 }
 
 function felderAusKnoten(knoten: AufgeloesterKnoten[]): FormularFeld[] {
@@ -603,7 +645,10 @@ export function optionenMitBestandswerten(
     hinweis = '(nicht mehr zur Auswahl)',
 ): AnzeigeOption[] {
     const optionen = nutzbareOptionen(feld);
-    const anzeige: AnzeigeOption[] = optionen.map((o) => ({ wert: o, label: o }));
+    const anzeige: AnzeigeOption[] = optionen.map((o) => ({
+        wert: o,
+        label: anzeigeVon(feld.optionLabels, o),
+    }));
 
     const fremde = werte.filter(
         (wert) => wert !== '' && !optionen.includes(wert),
@@ -625,7 +670,10 @@ export function optionenMitBestandswert(
     hinweis = '(nicht mehr zur Auswahl)',
 ): AnzeigeOption[] {
     const optionen = nutzbareOptionen(feld);
-    const anzeige: AnzeigeOption[] = optionen.map((o) => ({ wert: o, label: o }));
+    const anzeige: AnzeigeOption[] = optionen.map((o) => ({
+        wert: o,
+        label: anzeigeVon(feld.optionLabels, o),
+    }));
 
     // Ohne Optionsliste gibt es nichts, wovon der Wert abweichen koennte.
     if (wert === '' || optionen.length === 0 || optionen.includes(wert)) {

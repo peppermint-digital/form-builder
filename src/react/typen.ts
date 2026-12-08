@@ -150,7 +150,14 @@ export interface MatrixProps {
     id: string;
     title?: string;
     description?: string;
+    /** Die Spalten als WERTE — daran haengen Zellen und Antworten. */
     spalten: string[];
+    /**
+     * Die Anzeige der Spaltenkoepfe, in derselben Reihenfolge wie `spalten`.
+     * Fehlt sie, steht der Wert im Kopf. Eine eigene Matrix-Komponente, die
+     * sie nicht kennt, zeigt weiter die Werte — nichts bricht.
+     */
+    spaltenLabels?: string[];
     zeilen: MatrixZeile[];
 }
 

@@ -84,6 +84,19 @@ export interface FormularFeld {
     options?: string[];
 
     /**
+     * Die ANZEIGE je Optionswert — etwa „Yes" fuer den Wert „Ja" auf einer
+     * englischen Seite. Fehlt ein Eintrag (oder ist er leer), wird der Wert
+     * selbst gezeigt; ohne diese Angabe ist alles wie bisher.
+     *
+     * Nur Darstellung. Gespeichert, validiert (`in:`) und verglichen
+     * (Bedingungen) wird weiter der WERT aus `options`. Deshalb ist es eine
+     * Zuordnung und nicht eine zweite Liste: Eine Liste muesste mit `options`
+     * gleich lang bleiben, und jedes Umsortieren im Editor verschoebe die
+     * Beschriftungen auf die falschen Werte.
+     */
+    optionLabels?: Record<string, string>;
+
+    /**
      * Nur fuer `scale`: wie viele Stufen die Skala hat. Vorgabe 5.
      *
      * Eine Skala ist damit eine FERTIGE Frage und keine, die man sich aus
@@ -190,6 +203,11 @@ export interface LayoutGruppe {
      */
     matrix?: {
         spalten: string[];
+        /**
+         * Die ANZEIGE je Spaltenwert. Fehlt ein Eintrag, steht der Wert im
+         * Spaltenkopf. Nur Darstellung — wie `FormularFeld.optionLabels`.
+         */
+        spaltenLabels?: Record<string, string>;
     };
 
     children: LayoutKnoten[];

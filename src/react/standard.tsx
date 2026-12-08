@@ -380,6 +380,7 @@ export function StandardMatrix({
     title,
     description,
     spalten,
+    spaltenLabels,
     zeilen,
 }: MatrixProps) {
     return (
@@ -391,9 +392,9 @@ export function StandardMatrix({
                 <thead>
                     <tr>
                         <td />
-                        {spalten.map((spalte) => (
+                        {spalten.map((spalte, index) => (
                             <th key={spalte} scope="col">
-                                {spalte}
+                                {spaltenLabels?.[index] ?? spalte}
                             </th>
                         ))}
                     </tr>

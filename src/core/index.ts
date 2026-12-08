@@ -52,6 +52,7 @@ export {
     labelStehtImFeld,
     layoutAufloesen,
     nutzbareOptionen,
+    anzeigeVon,
     optionenMitBestandswert,
     schritteAufloesen,
     zeileAusFeldern,
