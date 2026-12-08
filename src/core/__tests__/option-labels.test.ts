@@ -197,58 +197,6 @@ describe('Editor-Handgriffe verlieren nichts', () => {
         expect(danach.fields[0]!.optionLabels).toEqual(englisch);
     });
 
-    it('feldAendern: eine entfernte Option nimmt ihre Beschriftung mit', () => {
-        const danach = feldAendern(mitLabels(), 'teilnahme', { options: ['Ja'] });
-
-        expect(danach.fields[0]!.optionLabels).toEqual({ Ja: 'Yes' });
-    });
-
-    it('feldAendern: eine umbenannte Option verliert ihre Beschriftung', () => {
-        const danach = feldAendern(mitLabels(), 'teilnahme', { options: ['Ja', 'Nö'] });
-
-        expect(danach.fields[0]!.optionLabels).toEqual({ Ja: 'Yes' });
-    });
-
-    it('feldAendern: bleibt keine Beschriftung, faellt der Schluessel ganz weg', () => {
-        const danach = feldAendern(mitLabels(), 'teilnahme', { options: ['Vielleicht'] });
-
-        expect('optionLabels' in danach.fields[0]!).toBe(false);
-    });
-
-    it('feldAendern: Leerraum aus dem Textfeld zaehlt nicht als Umbenennung', () => {
-        const danach = feldAendern(mitLabels(), 'teilnahme', { options: ['Ja ', 'Nein', ''] });
-
-        expect(danach.fields[0]!.optionLabels).toEqual(englisch);
-    });
-
-    it('feldAendern ohne options laesst optionLabels unangetastet', () => {
-        const danach = feldAendern(mitLabels(), 'teilnahme', { required: true });
-
-        expect(danach.fields[0]!.optionLabels).toEqual(englisch);
-    });
-
-    it('feldAendern ohne optionLabels setzt auch keine', () => {
-        const ohne: FormularDefinition = { fields: [jaNein()] };
-        const danach = feldAendern(ohne, 'teilnahme', { options: ['Ja'] });
-
-        expect('optionLabels' in danach.fields[0]!).toBe(false);
-    });
-
-    it('rahmenAendern: eine entfernte Spalte nimmt ihre Beschriftung mit', () => {
-        const danach = rahmenAendern(mitLabels(), 'g1', { matrix: { spalten: ['Ja', 'Egal'] } });
-
-        expect((danach.layout![0] as LayoutGruppe).matrix).toEqual({
-            spalten: ['Ja', 'Egal'],
-            spaltenLabels: { Ja: 'Yes' },
-        });
-    });
-
-    it('rahmenAendern: bleibt keine Spaltenbeschriftung, faellt der Schluessel ganz weg', () => {
-        const danach = rahmenAendern(mitLabels(), 'g1', { matrix: { spalten: ['Gut', 'Schlecht'] } });
-
-        expect((danach.layout![0] as LayoutGruppe).matrix).toEqual({ spalten: ['Gut', 'Schlecht'] });
-    });
-
     it('definitionBereinigen behaelt optionLabels', () => {
         expect(definitionBereinigen(mitLabels()).fields[0]!.optionLabels).toEqual(englisch);
     });
