@@ -1,33 +1,45 @@
 import { useState } from 'react';
 import { STUFEN_MAX, STUFEN_MIN, STUFEN_VORGABE } from '../../core';
-import type { FormularFeld, StandardFeldTyp } from '../../core';
+import type { FormularFeld, Locale, StandardFeldTyp } from '../../core';
+import { Sprachrahmen, useTexte } from '../sprache';
+import { feldmaskeTexte } from './sprache';
 
 export interface FeldTypAuswahl {
     wert: string;
     label: string;
 }
 
-/** Die Typen, die jeder Baukasten anbietet. */
-export const STANDARD_TYPEN: Array<{ wert: StandardFeldTyp; label: string }> = [
-    { wert: 'text', label: 'Text (einzeilig)' },
-    { wert: 'textarea', label: 'Text (mehrzeilig)' },
-    { wert: 'email', label: 'E-Mail' },
-    { wert: 'tel', label: 'Telefon' },
-    { wert: 'number', label: 'Zahl' },
-    { wert: 'date', label: 'Datum' },
-    { wert: 'select', label: 'Auswahlliste' },
-    { wert: 'radio', label: 'Auswahlknöpfe (eine Antwort)' },
-    { wert: 'checkboxes', label: 'Mehrfachauswahl (mehrere Antworten)' },
-    { wert: 'scale', label: 'Bewertungsskala' },
-    { wert: 'nps', label: 'Weiterempfehlung (NPS, 0–10)' },
-    { wert: 'checkbox', label: 'Ankreuzfeld (Zustimmung)' },
+/** Die Reihenfolge, in der die Standardtypen angeboten werden. */
+const TYP_REIHENFOLGE: StandardFeldTyp[] = [
+    'text',
+    'textarea',
+    'email',
+    'tel',
+    'number',
+    'date',
+    'select',
+    'radio',
+    'checkboxes',
+    'scale',
+    'nps',
+    'checkbox',
 ];
 
-const SKALA_DARSTELLUNGEN: Array<{ wert: string; label: string }> = [
-    { wert: 'zahlen', label: 'Zahlen' },
-    { wert: 'sterne', label: 'Sterne' },
-    { wert: 'smilies', label: 'Smilies' },
-];
+function typenIn(beschriftungen: Record<StandardFeldTyp, string>): Array<{ wert: StandardFeldTyp; label: string }> {
+    return TYP_REIHENFOLGE.map((wert) => ({ wert, label: beschriftungen[wert] }));
+}
+
+/**
+ * Die Typen, die jeder Baukasten anbietet — mit deutschen Beschriftungen.
+ *
+ * Bleibt deutsch, weil Anwendungen die Liste so uebernommen haben. Die Maske
+ * selbst zeigt die Beschriftungen in ihrer Sprache.
+ */
+export const STANDARD_TYPEN: Array<{ wert: StandardFeldTyp; label: string }> = typenIn(
+    feldmaskeTexte.de.typen,
+);
+
+const SKALA_DARSTELLUNGEN = ['zahlen', 'sterne', 'smilies'] as const;
 
 interface Props {
     feld: FormularFeld;
@@ -54,6 +66,8 @@ interface Props {
     quellen?: QuellenAuswahl[];
     /** Zusaetzliche Ankreuzfelder vom Produkt. */
     feldSchalter?: FeldSchalter[];
+    /** Die Sprache der festen Texte. Vorgabe: die des Umfelds, sonst Deutsch. */
+    locale?: Locale;
 }
 
 /**
@@ -108,15 +122,24 @@ export interface QuellenAuswahl {
     label: string;
 }
 
-export default function Feldmaske({
+export default function Feldmaske({ locale, ...props }: Props) {
+    return (
+        <Sprachrahmen locale={locale}>
+            <Maske {...props} />
+        </Sprachrahmen>
+    );
+}
+
+function Maske({
     feld,
     onChange,
     sperrgrund,
     zusatzTypen = [],
     quellen = [],
     feldSchalter = [],
-}: Props) {
-    const typen = [...STANDARD_TYPEN, ...zusatzTypen];
+}: Omit<Props, 'locale'>) {
+    const t = useTexte(feldmaskeTexte);
+    const typen = [...typenIn(t.typen), ...zusatzTypen];
     const hatOptionen =
         feld.type === 'select' || feld.type === 'radio' || feld.type === 'checkboxes';
 
@@ -136,7 +159,7 @@ export default function Feldmaske({
         <div className="pm-fb-maske">
             <div className="pm-fb-maske__reihe">
                 <label className="pm-fb-maske__feld">
-                    <span>Beschriftung</span>
+                    <span>{t.beschriftung}</span>
                     <input
                         className="pm-fb-eingabe"
                         value={feld.label}
@@ -156,7 +179,7 @@ export default function Feldmaske({
                     nur nicht in der Maske.
                 */}
                 <label className="pm-fb-maske__feld">
-                    <span>Feld-ID</span>
+                    <span>{t.feldId}</span>
                     <input
                         className="pm-fb-eingabe"
                         value={feld.name}
@@ -171,7 +194,7 @@ export default function Feldmaske({
 
             <div className="pm-fb-maske__reihe">
                 <label className="pm-fb-maske__feld">
-                    <span>Art</span>
+                    <span>{t.art}</span>
                     <select
                         className="pm-fb-eingabe"
                         value={feld.type}
@@ -186,7 +209,7 @@ export default function Feldmaske({
                 </label>
 
                 <label className="pm-fb-maske__feld">
-                    <span>Platzhalter</span>
+                    <span>{t.platzhalter}</span>
                     <input
                         className="pm-fb-eingabe"
                         value={feld.placeholder ?? ''}
@@ -197,7 +220,7 @@ export default function Feldmaske({
 
             {hatOptionen && (
                 <label className="pm-fb-maske__feld">
-                    <span>Optionen — eine je Zeile</span>
+                    <span>{t.optionen}</span>
 
                     {/*
                      * Lange Listen stehen zusammengeklappt da.
@@ -213,14 +236,14 @@ export default function Feldmaske({
                      */}
                     {vieleOptionen && !optionenOffen ? (
                         <span className="pm-fb-maske__hinweis">
-                            {(feld.options ?? []).length} Einträge:{' '}
+                            {t.eintraege((feld.options ?? []).length)}{' '}
                             {(feld.options ?? []).slice(0, 3).join(', ')} …{' '}
                             <button
                                 type="button"
                                 className="pm-fb-maske__mehr"
                                 onClick={() => setOptionenOffen(true)}
                             >
-                                bearbeiten
+                                {t.bearbeiten}
                             </button>
                         </span>
                     ) : (
@@ -244,7 +267,7 @@ export default function Feldmaske({
                 <>
                     <div className="pm-fb-maske__reihe">
                         <label className="pm-fb-maske__feld">
-                            <span>Stufen</span>
+                            <span>{t.stufen}</span>
                             <input
                                 className="pm-fb-eingabe"
                                 type="number"
@@ -265,13 +288,12 @@ export default function Feldmaske({
                                 }
                             />
                             <small className="pm-fb-hinweis">
-                                {STUFEN_MIN} bis {STUFEN_MAX}. Für einen NPS sind
-                                es 11 (0 bis 10).
+                                {t.stufenHinweis(STUFEN_MIN, STUFEN_MAX)}
                             </small>
                         </label>
 
                         <label className="pm-fb-maske__feld">
-                            <span>Darstellung</span>
+                            <span>{t.darstellung}</span>
                             <select
                                 className="pm-fb-eingabe"
                                 value={feld.skalaDarstellung ?? 'zahlen'}
@@ -283,8 +305,8 @@ export default function Feldmaske({
                                 }
                             >
                                 {SKALA_DARSTELLUNGEN.map((art) => (
-                                    <option key={art.wert} value={art.wert}>
-                                        {art.label}
+                                    <option key={art} value={art}>
+                                        {t.darstellungen[art]}
                                     </option>
                                 ))}
                             </select>
@@ -293,21 +315,21 @@ export default function Feldmaske({
 
                     <div className="pm-fb-maske__reihe">
                         <label className="pm-fb-maske__feld">
-                            <span>Beschriftung links</span>
+                            <span>{t.beschriftungLinks}</span>
                             <input
                                 className="pm-fb-eingabe"
                                 value={feld.skalaVon ?? ''}
-                                placeholder="gar nicht zufrieden"
+                                placeholder={t.platzhalterLinks}
                                 onChange={(e) => onChange({ skalaVon: e.target.value })}
                             />
                         </label>
 
                         <label className="pm-fb-maske__feld">
-                            <span>Beschriftung rechts</span>
+                            <span>{t.beschriftungRechts}</span>
                             <input
                                 className="pm-fb-eingabe"
                                 value={feld.skalaBis ?? ''}
-                                placeholder="sehr zufrieden"
+                                placeholder={t.platzhalterRechts}
                                 onChange={(e) => onChange({ skalaBis: e.target.value })}
                             />
                         </label>
@@ -316,17 +338,12 @@ export default function Feldmaske({
             )}
 
             {istNps && (
-                <p className="pm-fb-hinweis">
-                    Feste Skala von 0 bis 10 — sie lässt sich nicht ändern.
-                    Genau daran hängt die Auswertung: Wer 9 oder 10 gibt, zählt
-                    als Promotor, wer 0 bis 6 gibt, als Detraktor. Der Wert
-                    eines NPS liegt darin, dass alle dieselbe Skala benutzen.
-                </p>
+                <p className="pm-fb-hinweis">{t.npsHinweis}</p>
             )}
 
             {quellen.length > 0 && (
                 <label className="pm-fb-maske__feld">
-                    <span>Vorbelegen aus</span>
+                    <span>{t.vorbelegenAus}</span>
                     <select
                         className="pm-fb-eingabe"
                         value={feld.quelle ?? ''}
@@ -334,22 +351,19 @@ export default function Feldmaske({
                     >
                         {/* Der leere Eintrag ist der Weg zurueck. Ohne ihn liesse
                             sich eine einmal gesetzte Quelle nicht mehr loesen. */}
-                        <option value="">— keine —</option>
+                        <option value="">{t.keineQuelle}</option>
                         {quellen.map((quelle) => (
                             <option key={quelle.wert} value={quelle.wert}>
                                 {quelle.label}
                             </option>
                         ))}
                     </select>
-                    <small className="pm-fb-hinweis">
-                        Der Wert steht beim Öffnen schon da und lässt sich überschreiben. Gespeichert wird, was beim
-                        Ausfüllen drinstand — nicht, was später in der Quelle steht.
-                    </small>
+                    <small className="pm-fb-hinweis">{t.quellenHinweis}</small>
                 </label>
             )}
 
             <label className="pm-fb-maske__feld">
-                <span>Hinweis unter dem Feld</span>
+                <span>{t.hinweisUnterFeld}</span>
                 <input
                     className="pm-fb-eingabe"
                     value={feld.hinweis ?? ''}
@@ -363,7 +377,7 @@ export default function Feldmaske({
                     checked={feld.required === true}
                     onChange={(e) => onChange({ required: e.target.checked })}
                 />
-                <span>Pflichtfeld</span>
+                <span>{t.pflichtfeld}</span>
             </label>
 
             {feldSchalter

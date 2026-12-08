@@ -8,7 +8,10 @@ import {
     textLesen,
     type Feldwert,
     type FormularFeld,
+    type Locale,
 } from '../core';
+import { rendererTexte } from './formular-sprache';
+import { Sprachrahmen, useTexte } from './sprache';
 import {
     StandardAnkreuz,
     StandardAuswahl,
@@ -73,6 +76,11 @@ export interface FormularFeldEingabeProps {
      * doppelt.
      */
     beschriftung?: boolean;
+    /**
+     * Die Sprache der festen Texte (Auswahl-Vorgabe, Hinweis auf
+     * Bestandswerte). Vorgabe: die des Umfelds, sonst Deutsch.
+     */
+    locale?: Locale;
 }
 
 /** Welchen HTML-Typ ein Feld bekommt. */
@@ -95,7 +103,15 @@ function eingabeTyp(typ: string): 'text' | 'email' | 'tel' | 'number' | 'date' {
     }
 }
 
-export default function FormularFeldEingabe({
+export default function FormularFeldEingabe({ locale, ...props }: FormularFeldEingabeProps) {
+    return (
+        <Sprachrahmen locale={locale}>
+            <Eingabe {...props} />
+        </Sprachrahmen>
+    );
+}
+
+function Eingabe({
     feld,
     wert,
     onChange,
@@ -106,7 +122,8 @@ export default function FormularFeldEingabe({
     autoFocus = false,
     pflicht,
     beschriftung = true,
-}: FormularFeldEingabeProps) {
+}: Omit<FormularFeldEingabeProps, 'locale'>) {
+    const t = useTexte(rendererTexte);
     const istPflicht = pflicht ?? feld.required === true;
     const id = `${idPrefix}${feld.name}`;
     const fehlerId = `${id}__fehler`;
@@ -183,7 +200,7 @@ export default function FormularFeldEingabe({
                     <Auswahl
                         {...gemeinsam}
                         wert={text}
-                        optionen={optionenMitBestandswert(feld, text)}
+                        optionen={optionenMitBestandswert(feld, text, t.nichtMehrZurAuswahl)}
                         onChange={onChange}
                         {...(feld.placeholder ? { placeholder: feld.placeholder } : {})}
                     />
@@ -194,7 +211,7 @@ export default function FormularFeldEingabe({
                     <Optionsgruppe
                         {...gemeinsam}
                         wert={text}
-                        optionen={optionenMitBestandswert(feld, text)}
+                        optionen={optionenMitBestandswert(feld, text, t.nichtMehrZurAuswahl)}
                         onChange={onChange}
                     />
                 );
@@ -209,7 +226,7 @@ export default function FormularFeldEingabe({
                         // — sonst wirft das naechste Speichern sie weg, und
                         // die Maske sieht aus, als waere dort nie ein Kreuz
                         // gewesen.
-                        optionen={optionenMitBestandswerten(feld, liste)}
+                        optionen={optionenMitBestandswerten(feld, liste, t.nichtMehrZurAuswahl)}
                         onChange={onChange}
                     />
                 );

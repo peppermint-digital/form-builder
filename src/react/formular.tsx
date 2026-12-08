@@ -12,10 +12,13 @@ import {
     type AufgeloesterSchritt,
     type Feldwert,
     type FormularDefinition,
+    type Locale,
     type RoheDefinition,
     type Sichtbarkeit,
 } from '../core';
 import FormularFeldEingabe from './feld';
+import { rendererTexte } from './formular-sprache';
+import { Sprachrahmen, useTexte } from './sprache';
 import {
     StandardGruppe,
     StandardMatrix,
@@ -58,8 +61,17 @@ export interface FormularRendererProps {
     idPrefix?: string;
     /** Setzt den Fokus ins erste Feld. Nur sinnvoll, wenn die Maske allein steht. */
     autoFocusErstesFeld?: boolean;
-    /** Meldung, wenn beim Weiterblaettern ein Pflichtfeld leer ist. */
+    /**
+     * Meldung, wenn beim Weiterblaettern ein Pflichtfeld leer ist. Vorgabe:
+     * die feste Meldung in der Sprache von `locale`.
+     */
     pflichtMeldung?: string;
+    /**
+     * Die Sprache der festen Texte — Schrittsteuerung, Auswahl-Vorgabe,
+     * Pflichtmeldung. Vorgabe: die des Umfelds, sonst Deutsch. Was in der
+     * Definition steht (Beschriftungen, Optionen), bleibt, wie es ist.
+     */
+    locale?: Locale;
     /**
      * Bausteine, die die ANWENDUNG zeichnet — Terminauswahl, Workshops.
      *
@@ -93,7 +105,15 @@ const KEINE_BAUSTEINE: Systembaustein[] = [];
  * vorher: `schritteAufloesen()` liefert einen impliziten Schritt, und ohne
  * Regeln ist alles sichtbar.
  */
-export default function FormularRenderer({
+export default function FormularRenderer({ locale, ...props }: FormularRendererProps) {
+    return (
+        <Sprachrahmen locale={locale}>
+            <Formular {...props} />
+        </Sprachrahmen>
+    );
+}
+
+function Formular({
     definition,
     werte,
     onChange,
@@ -102,10 +122,11 @@ export default function FormularRenderer({
     eigeneTypen,
     idPrefix,
     autoFocusErstesFeld = false,
-    pflichtMeldung = 'Bitte ausfüllen.',
+    pflichtMeldung,
     systemBausteine = KEINE_BAUSTEINE,
     children,
-}: FormularRendererProps) {
+}: Omit<FormularRendererProps, 'locale'>) {
+    const t = useTexte(rendererTexte);
     const [verlauf, setVerlauf] = useState<string[]>([]);
     const [eigeneFehler, setEigeneFehler] = useState<Record<string, string>>({});
 
@@ -169,7 +190,7 @@ export default function FormularRenderer({
         // welche Seite gemeint ist.
         if (fehlend.length > 0) {
             setEigeneFehler(
-                Object.fromEntries(fehlend.map((name) => [name, pflichtMeldung])),
+                Object.fromEntries(fehlend.map((name) => [name, pflichtMeldung ?? t.pflichtMeldung])),
             );
 
             return;
@@ -264,6 +285,7 @@ export default function FormularRenderer({
                         alleFehler,
                         idPrefix ?? '',
                         feldGeaendert,
+                        t.nichtMehrZurAuswahl,
                     );
 
                     if (zeilen.length === 0) {
@@ -438,6 +460,7 @@ function matrixZeilen(
     alleFehler: Record<string, string | undefined>,
     idPrefix: string,
     onChange: (name: string, wert: Feldwert) => void,
+    nichtMehrZurAuswahl: string,
 ): MatrixZeile[] {
     return gruppe.children
         .flatMap((knoten) =>
@@ -456,7 +479,7 @@ function matrixZeilen(
                 // Die Optionen kommen vom FELD und nicht von den Spalten. Die
                 // Spalten sind Darstellung, die Optionen sind der Vertrag —
                 // und daran hängt die Validierung.
-                optionen: optionenMitBestandswert(feld, wert),
+                optionen: optionenMitBestandswert(feld, wert, nichtMehrZurAuswahl),
                 ...(alleFehler[feld.name] ? { fehler: alleFehler[feld.name] } : {}),
                 ...(feld.hinweis ? { hinweis: feld.hinweis } : {}),
                 onChange: (neu: string) => onChange(feld.name, neu),

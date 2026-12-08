@@ -26,13 +26,16 @@ import {
     type FormularDefinition,
     type FormularFeld,
     type LayoutKnoten,
+    type Locale,
     type RoheDefinition,
 } from '../../core';
+import { Sprachrahmen, useTexte } from '../sprache';
 import Feldmaske, {
     type FeldSchalter,
     type FeldTypAuswahl,
     type QuellenAuswahl,
 } from './feldmaske';
+import { editorTexte } from './sprache';
 
 export interface FormularEditorProps {
     definition: RoheDefinition;
@@ -88,6 +91,12 @@ export interface FormularEditorProps {
      * naechsten Leser, WAS das fuer Felder sind.
      */
     festeFelderBlock?: string;
+    /**
+     * Die Sprache der festen Texte — Knoepfe, Hinweise, Feldmaske. Vorgabe:
+     * die des Umfelds, sonst Deutsch. Beschriftungen, die der Nutzer
+     * eingetippt hat, bleiben, wie sie sind.
+     */
+    locale?: Locale;
 }
 
 /**
@@ -161,6 +170,7 @@ function ZiehbaresFeld({
     feld: FormularFeld;
     children: React.ReactNode;
 }) {
+    const t = useTexte(editorTexte);
     const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
         id: `feld:${feld.name}`,
     });
@@ -174,7 +184,7 @@ function ZiehbaresFeld({
                 <button
                     type="button"
                     className="pm-fb-griff"
-                    aria-label={`${feld.label} verschieben`}
+                    aria-label={t.verschieben(feld.label)}
                     {...attributes}
                     {...listeners}
                 >
@@ -194,7 +204,15 @@ function ZiehbaresFeld({
  * Tastatur bedienbar bleibt — freies Ziehen und Ablegen ohne Maus ist auch mit
  * Hilfsmitteln kaum zu treffen.
  */
-export default function FormularEditor({
+export default function FormularEditor({ locale, ...props }: FormularEditorProps) {
+    return (
+        <Sprachrahmen locale={locale}>
+            <Editor {...props} />
+        </Sprachrahmen>
+    );
+}
+
+function Editor({
     definition,
     onChange,
     gesperrteFelder = {},
@@ -203,7 +221,8 @@ export default function FormularEditor({
     feldSchalter = [],
     festeFelder = [],
     festeFelderBlock,
-}: FormularEditorProps) {
+}: Omit<FormularEditorProps, 'locale'>) {
+    const t = useTexte(editorTexte);
     const [offen, setOffen] = useState<string | null>(null);
 
     const gelesen = layoutSicherstellen(definitionLesen(definition));
@@ -232,7 +251,7 @@ export default function FormularEditor({
         const neu: FormularFeld = {
             id: `feld_${name}`,
             name,
-            label: 'Neues Feld',
+            label: t.neuesFeld,
             type: 'text',
             required: false,
         };
@@ -339,7 +358,7 @@ export default function FormularEditor({
                                             onChange(knotenEntfernen(gelesen, index, pfad))
                                         }
                                     >
-                                        Entfernen
+                                        {t.entfernen}
                                     </button>
                                 </div>
                                 <Ablagestelle id={`neuezeile:${kennung}:${index + 1}`} />
@@ -357,17 +376,17 @@ export default function FormularEditor({
                                 >
                                     <div className="pm-fb-rahmenblock__kopf">
                                         <span className="pm-fb-rahmenblock__art">
-                                            {knoten.type === 'group' ? 'Gruppe' : 'Schritt'}
+                                            {knoten.type === 'group' ? t.gruppe : t.schritt}
                                         </span>
                                         <strong>
                                             {knoten.title ||
-                                                (knoten.type === 'group' ? 'Gruppe' : 'Schritt')}
+                                                (knoten.type === 'group' ? t.gruppe : t.schritt)}
                                         </strong>
                                         <span className="pm-fb-rahmenblock__pfeile">
                                             <button
                                                 type="button"
                                                 className="pm-fb-knopf pm-fb-knopf--still"
-                                                aria-label={`${knoten.title ?? ''} nach oben`}
+                                                aria-label={t.nachOben(knoten.title ?? '')}
                                                 onClick={() =>
                                                     onChange(
                                                         zeileVerschieben(
@@ -384,7 +403,7 @@ export default function FormularEditor({
                                             <button
                                                 type="button"
                                                 className="pm-fb-knopf pm-fb-knopf--still"
-                                                aria-label={`${knoten.title ?? ''} nach unten`}
+                                                aria-label={t.nachUnten(knoten.title ?? '')}
                                                 onClick={() =>
                                                     onChange(
                                                         zeileVerschieben(
@@ -455,7 +474,7 @@ export default function FormularEditor({
                                                                         className="pm-fb-sperre__marke"
                                                                         title={gesperrteFelder[name]}
                                                                     >
-                                                                        gesperrt
+                                                                        {t.gesperrt}
                                                                     </span>
                                                                 </>
                                                             )}
@@ -468,12 +487,12 @@ export default function FormularEditor({
                                                                     setOffen(offen === name ? null : name)
                                                                 }
                                                             >
-                                                                {offen === name ? 'Fertig' : 'Bearbeiten'}
+                                                                {offen === name ? t.fertig : t.bearbeiten}
                                                             </button>
                                                             <button
                                                                 type="button"
                                                                 className="pm-fb-knopf pm-fb-knopf--still"
-                                                                aria-label={`${feld.label} nach oben`}
+                                                                aria-label={t.nachOben(feld.label)}
                                                                 onClick={() =>
                                                                     onChange(
                                                                         zeileVerschieben(
@@ -490,7 +509,7 @@ export default function FormularEditor({
                                                             <button
                                                                 type="button"
                                                                 className="pm-fb-knopf pm-fb-knopf--still"
-                                                                aria-label={`${feld.label} nach unten`}
+                                                                aria-label={t.nachUnten(feld.label)}
                                                                 onClick={() =>
                                                                     onChange(
                                                                         zeileVerschieben(
@@ -507,7 +526,7 @@ export default function FormularEditor({
                                                             <button
                                                                 type="button"
                                                                 className="pm-fb-knopf pm-fb-knopf--gefahr"
-                                                                aria-label={`${feld.label} entfernen`}
+                                                                aria-label={t.entfernenVon(feld.label)}
                                                                 disabled={name in gesperrteFelder}
                                                                 title={gesperrteFelder[name]}
                                                                 onClick={() =>
@@ -563,15 +582,15 @@ export default function FormularEditor({
         <div className="pm-fb-editor">
             <div className="pm-fb-editor__leiste">
                 <span className="pm-fb-editor__zahl">
-                    {fields.length} {fields.length === 1 ? 'Feld' : 'Felder'}
+                    {t.anzahlFelder(fields.length)}
                 </span>
                 <button type="button" className="pm-fb-knopf" onClick={feldHinzu}>
-                    Feld hinzufügen
+                    {t.feldHinzufuegen}
                 </button>
 
                 {festeFelderBlock !== undefined && festeFelder.length > 0 && (
                     <button type="button" className="pm-fb-knopf" onClick={blockHinzu}>
-                        {festeFelderBlock} ergänzen
+                        {t.blockErgaenzen(festeFelderBlock)}
                     </button>
                 )}
 
@@ -579,13 +598,13 @@ export default function FormularEditor({
                     <select
                         className="pm-fb-knopf"
                         value=""
-                        aria-label="Festes Feld hinzufügen"
+                        aria-label={t.festesFeldHinzufuegen}
                         onChange={(e) => {
                             festesFeldHinzu(e.target.value);
                             e.currentTarget.value = '';
                         }}
                     >
-                        <option value="">Festes Feld hinzufügen …</option>
+                        <option value="">{t.festesFeldAuswahl}</option>
                         {festeFelder.map((f) => (
                             <option
                                 key={f.schluessel}
@@ -610,9 +629,7 @@ export default function FormularEditor({
             </DndContext>
 
             {fields.length === 0 && (
-                <p className="pm-fb-hinweis">
-                    Noch keine Felder. „Feld hinzufügen" legt das erste an.
-                </p>
+                <p className="pm-fb-hinweis">{t.leer}</p>
             )}
         </div>
     );

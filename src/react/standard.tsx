@@ -14,6 +14,8 @@ import type {
     SystembausteinProps,
     TextEingabeProps,
 } from './typen';
+import { rendererTexte } from './formular-sprache';
+import { useTexte } from './sprache';
 
 /**
  * Die schlichte Umsetzung — native Elemente, keine Bibliothek.
@@ -60,6 +62,8 @@ export function StandardAuswahl({
     onChange,
     ...rest
 }: AuswahlProps) {
+    const t = useTexte(rendererTexte);
+
     return (
         <select
             {...rest}
@@ -72,7 +76,7 @@ export function StandardAuswahl({
                 ohne sie zeigt das Feld die erste Option an, obwohl niemand sie
                 gewaehlt hat — und ein Pflichtfeld gilt als ausgefuellt.
             */}
-            <option value="">{placeholder || 'Bitte wählen'}</option>
+            <option value="">{placeholder || t.bitteWaehlen}</option>
             {optionen.map((option) => (
                 <option key={option.wert} value={option.wert}>
                     {option.label}
@@ -209,6 +213,8 @@ export function StandardSchrittsteuerung({
     weiter,
     zurueck,
 }: SchrittsteuerungProps) {
+    const t = useTexte(rendererTexte);
+
     return (
         <div className="pm-fb-steuerung">
             <button
@@ -217,16 +223,16 @@ export function StandardSchrittsteuerung({
                 onClick={zurueck}
                 disabled={istErster}
             >
-                Zurück
+                {t.zurueck}
             </button>
 
             <span className="pm-fb-steuerung__zaehler">
-                Schritt {schritt} von {anzahl}
+                {t.schrittVon(schritt, anzahl)}
             </span>
 
             {!istLetzter && (
                 <button type="button" className="pm-fb-knopf" onClick={weiter}>
-                    Weiter
+                    {t.weiter}
                 </button>
             )}
         </div>

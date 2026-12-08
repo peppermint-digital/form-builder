@@ -16,6 +16,46 @@ use Peppermint\FormBuilder\Data\FormularDefinition;
 class DefinitionPruefer
 {
     /**
+     * Die Meldungen je Sprache — als sprintf-Vorlagen.
+     *
+     * Deutsch ist die Vorgabe und bleibt Wort fuer Wort, wie es war: Eine
+     * Anwendung, die keine Sprache angibt, sieht dieselben Saetze wie vorher.
+     * Nur `en` schaltet um.
+     */
+    private const MELDUNGEN = [
+        'de' => [
+            'keine_quellen' => 'Das Feld „%s" soll aus „%s" vorbelegt werden, aber hier stehen keine Quellen zur Verfuegung.',
+            'unbekannte_quelle' => 'Das Feld „%s" soll aus „%s" vorbelegt werden — diese Quelle gibt es nicht. Verfuegbar: %s.',
+            'pflichtfeld' => 'Das Formular braucht ein Feld mit dem Namen „%s". %s',
+            'typ' => 'Das Feld „%s" muss vom Typ „%s" sein.',
+            'namensfeld' => 'Das Formular braucht ein Feld, das den Teilnehmer benennt (%s). '
+                .'Ohne das bleibt jede Liste leer.',
+            'name_zitiert' => '„%s"',
+            'doppelt' => 'Diese Feldnamen kommen mehrfach vor: %s. Jeder Name darf nur einmal vergeben werden.',
+            'belegt' => 'Das Feld „%s" trägt bereits Daten aus %d %s. Sein Schlüssel lässt sich '
+                .'deshalb nicht mehr ändern oder entfernen — die Werte wären danach nicht '
+                .'mehr auffindbar. Die Beschriftung kannst du frei ändern.',
+            'eintrag' => 'Eintrag',
+            'eintraege' => 'Einträgen',
+        ],
+        'en' => [
+            'keine_quellen' => 'The field “%s” is meant to be prefilled from “%s”, but no sources are available here.',
+            'unbekannte_quelle' => 'The field “%s” is meant to be prefilled from “%s” — that source does not exist. Available: %s.',
+            'pflichtfeld' => 'The form needs a field named “%s”. %s',
+            'typ' => 'The field “%s” must be of type “%s”.',
+            'namensfeld' => 'The form needs a field that names the participant (%s). '
+                .'Without it, every list stays empty.',
+            'name_zitiert' => '“%s”',
+            'doppelt' => 'These field names occur more than once: %s. Each name may only be used once.',
+            'belegt' => 'The field “%s” already holds data from %d %s. Its key can therefore no longer '
+                .'be changed or removed — the values could no longer be found afterwards. '
+                .'You can change the label freely.',
+            'eintrag' => 'entry',
+            'eintraege' => 'entries',
+        ],
+    ];
+
+    /**
      * @param  array<string, array{type?: string, begruendung?: string}>  $pflichtfelder
      * @param  array<int, string>  $namensfelder
      * @param  array<int, string>  $quellen  Erlaubte Vorbelegungs-Quellen. Leer = der
@@ -31,23 +71,27 @@ class DefinitionPruefer
     /**
      * Prueft eine neue Definition — gegen die bisherige, wenn es eine gibt.
      *
+     * @param  string  $locale  Sprache der Meldungen: `en` oder — Vorgabe — Deutsch.
      * @return array<int, string> Meldungen; leeres Array heisst: in Ordnung.
      */
     public function pruefen(
         FormularDefinition $neu,
         ?FormularDefinition $bisher = null,
         ?BelegteFeldnamen $belegung = null,
+        string $locale = 'de',
     ): array {
         if ($neu->istLeer()) {
             return [];
         }
 
+        $t = self::MELDUNGEN[$locale === 'en' ? 'en' : 'de'];
+
         return array_merge(
-            $this->pflichtfelderPruefen($neu),
-            $this->namensfeldPruefen($neu),
-            $this->doppelteNamenPruefen($neu),
-            $this->verwaisendeFelderPruefen($neu, $bisher, $belegung),
-            $this->quellenPruefen($neu),
+            $this->pflichtfelderPruefen($neu, $t),
+            $this->namensfeldPruefen($neu, $t),
+            $this->doppelteNamenPruefen($neu, $t),
+            $this->verwaisendeFelderPruefen($neu, $bisher, $belegung, $t),
+            $this->quellenPruefen($neu, $t),
         );
     }
 
@@ -60,9 +104,10 @@ class DefinitionPruefer
      * haelt das fuer die Absicht. Ein Tippfehler in `order.delivery_date` faellt
      * sonst erst auf, wenn jemand das Datum zum zwanzigsten Mal abgetippt hat.
      *
+     * @param  array<string, string>  $t
      * @return array<int, string>
      */
-    private function quellenPruefen(FormularDefinition $neu): array
+    private function quellenPruefen(FormularDefinition $neu, array $t): array
     {
         $meldungen = [];
 
@@ -73,12 +118,12 @@ class DefinitionPruefer
 
             $meldungen[] = $this->quellen === []
                 ? sprintf(
-                    'Das Feld „%s" soll aus „%s" vorbelegt werden, aber hier stehen keine Quellen zur Verfuegung.',
+                    $t['keine_quellen'],
                     $feld->name,
                     $feld->quelle,
                 )
                 : sprintf(
-                    'Das Feld „%s" soll aus „%s" vorbelegt werden — diese Quelle gibt es nicht. Verfuegbar: %s.',
+                    $t['unbekannte_quelle'],
                     $feld->name,
                     $feld->quelle,
                     implode(', ', $this->quellen),
@@ -89,9 +134,10 @@ class DefinitionPruefer
     }
 
     /**
+     * @param  array<string, string>  $t
      * @return array<int, string>
      */
-    private function pflichtfelderPruefen(FormularDefinition $neu): array
+    private function pflichtfelderPruefen(FormularDefinition $neu, array $t): array
     {
         $meldungen = [];
 
@@ -100,7 +146,7 @@ class DefinitionPruefer
 
             if (! $feld) {
                 $meldungen[] = trim(sprintf(
-                    'Das Formular braucht ein Feld mit dem Namen „%s". %s',
+                    $t['pflichtfeld'],
                     $name,
                     $vorgabe['begruendung'] ?? '',
                 ));
@@ -115,7 +161,7 @@ class DefinitionPruefer
 
             if (is_string($erwartet) && $feld->type !== $erwartet) {
                 $meldungen[] = sprintf(
-                    'Das Feld „%s" muss vom Typ „%s" sein.',
+                    $t['typ'],
                     $name,
                     $erwartet,
                 );
@@ -126,9 +172,10 @@ class DefinitionPruefer
     }
 
     /**
+     * @param  array<string, string>  $t
      * @return array<int, string>
      */
-    private function namensfeldPruefen(FormularDefinition $neu): array
+    private function namensfeldPruefen(FormularDefinition $neu, array $t): array
     {
         if ($this->namensfelder === []) {
             return [];
@@ -142,16 +189,16 @@ class DefinitionPruefer
         }
 
         return [sprintf(
-            'Das Formular braucht ein Feld, das den Teilnehmer benennt (%s). '
-            .'Ohne das bleibt jede Liste leer.',
-            implode(', ', array_map(fn (string $n): string => '„'.$n.'"', $this->namensfelder)),
+            $t['namensfeld'],
+            implode(', ', array_map(fn (string $n): string => sprintf($t['name_zitiert'], $n), $this->namensfelder)),
         )];
     }
 
     /**
+     * @param  array<string, string>  $t
      * @return array<int, string>
      */
-    private function doppelteNamenPruefen(FormularDefinition $neu): array
+    private function doppelteNamenPruefen(FormularDefinition $neu, array $t): array
     {
         $zaehlung = array_count_values($neu->feldnamen());
         $doppelt = array_keys(array_filter($zaehlung, fn (int $n): bool => $n > 1));
@@ -163,7 +210,7 @@ class DefinitionPruefer
         // Zwei Felder mit demselben Namen ueberschreiben sich in den
         // gespeicherten Antworten; welches gewinnt, waere Zufall.
         return [sprintf(
-            'Diese Feldnamen kommen mehrfach vor: %s. Jeder Name darf nur einmal vergeben werden.',
+            $t['doppelt'],
             implode(', ', $doppelt),
         )];
     }
@@ -188,12 +235,14 @@ class DefinitionPruefer
      * Das LABEL bleibt frei aenderbar. Genau dafuer ist die Trennung von
      * `name` und `label` da.
      *
+     * @param  array<string, string>  $t
      * @return array<int, string>
      */
     private function verwaisendeFelderPruefen(
         FormularDefinition $neu,
         ?FormularDefinition $bisher,
         ?BelegteFeldnamen $belegung,
+        array $t,
     ): array {
         if (! $bisher instanceof FormularDefinition || ! $belegung instanceof BelegteFeldnamen) {
             return [];
@@ -213,12 +262,10 @@ class DefinitionPruefer
             }
 
             $meldungen[] = sprintf(
-                'Das Feld „%s" trägt bereits Daten aus %d %s. Sein Schlüssel lässt sich '
-                .'deshalb nicht mehr ändern oder entfernen — die Werte wären danach nicht '
-                .'mehr auffindbar. Die Beschriftung kannst du frei ändern.',
+                $t['belegt'],
                 $name,
                 $anzahl,
-                $anzahl === 1 ? 'Eintrag' : 'Einträgen',
+                $anzahl === 1 ? $t['eintrag'] : $t['eintraege'],
             );
         }
 

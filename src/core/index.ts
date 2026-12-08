@@ -90,3 +90,5 @@ export type {
     Vergleich,
     Wirkung,
 } from './types';
+export { VORGABE_LOCALE } from './sprache';
+export type { Locale } from './sprache';

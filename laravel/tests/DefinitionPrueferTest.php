@@ -208,3 +208,63 @@ it('bekommt die erlaubten Quellen aus der Konfiguration', function () {
     expect($pruefer->pruefen(definition([feld('a', ['quelle' => 'order.delivery_date'])])))->toBe([])
         ->and($pruefer->pruefen(definition([feld('b', ['quelle' => 'order.tippfehler'])])))->toHaveCount(1);
 });
+
+/*
+ * Die Sprache der Meldungen (#11139). Englische Mitarbeiter speichern im
+ * englischen Backend — sie sollen lesen koennen, warum es nicht geht. Ohne
+ * Angabe bleibt es deutsch, Wort fuer Wort wie vorher.
+ */
+it('meldet auf Englisch, wenn locale en ist', function () {
+    $pruefer = new DefinitionPruefer(
+        pflichtfelder: ['email' => ['type' => 'email']],
+        namensfelder: ['name'],
+        quellen: ['order.delivery_date'],
+    );
+
+    $fehler = $pruefer->pruefen(
+        definition([
+            feld('email', ['type' => 'text']),
+            feld('a', ['quelle' => 'order.gibtsnicht']),
+            feld('a'),
+        ]),
+        locale: 'en',
+    );
+
+    expect($fehler)->toBe([
+        'The field “email” must be of type “email”.',
+        'The form needs a field that names the participant (“name”). Without it, every list stays empty.',
+        'These field names occur more than once: a. Each name may only be used once.',
+        'The field “a” is meant to be prefilled from “order.gibtsnicht” — that source does not exist. Available: order.delivery_date.',
+    ]);
+});
+
+it('meldet belegte Felder auf Englisch — mit Einzahl und Mehrzahl', function () {
+    $pruefer = new DefinitionPruefer;
+
+    $fehler = $pruefer->pruefen(
+        definition([feld('rest')]),
+        definition([feld('rest'), feld('alt'), feld('termin')]),
+        belegungMit(['alt' => 1, 'termin' => 429]),
+        'en',
+    );
+
+    expect($fehler)->toBe([
+        'The field “alt” already holds data from 1 entry. Its key can therefore no longer be changed or '
+            .'removed — the values could no longer be found afterwards. You can change the label freely.',
+        'The field “termin” already holds data from 429 entries. Its key can therefore no longer be changed or '
+            .'removed — the values could no longer be found afterwards. You can change the label freely.',
+    ]);
+});
+
+it('bleibt ohne Angabe deutsch — und bei jeder anderen Sprache auch', function () {
+    $pruefer = new DefinitionPruefer(pflichtfelder: ['email' => []], quellen: []);
+    $definition = definition([feld('name', ['quelle' => 'x'])]);
+
+    $erwartet = [
+        'Das Formular braucht ein Feld mit dem Namen „email".',
+        'Das Feld „name" soll aus „x" vorbelegt werden, aber hier stehen keine Quellen zur Verfuegung.',
+    ];
+
+    expect($pruefer->pruefen($definition))->toBe($erwartet)
+        ->and($pruefer->pruefen($definition, locale: 'fr'))->toBe($erwartet);
+});
