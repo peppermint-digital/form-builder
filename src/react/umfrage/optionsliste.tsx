@@ -1,5 +1,8 @@
 import { useState } from 'react';
 
+import { useTexte } from '../sprache';
+import { umfrageTexte } from './sprache';
+
 interface Props {
     optionen: string[];
     onChange: (optionen: string[]) => void;
@@ -17,6 +20,7 @@ interface Props {
  * Optionsverwaltung, die man übernehmen sollte.
  */
 export default function Optionsliste({ optionen, onChange }: Props) {
+    const t = useTexte(umfrageTexte);
     const [massenModus, setMassenModus] = useState(false);
     const [rohtext, setRohtext] = useState('');
 
@@ -40,7 +44,7 @@ export default function Optionsliste({ optionen, onChange }: Props) {
         return (
             <div className="pm-fb-optionen">
                 <label className="pm-fb-maske__feld">
-                    <span>Mehrere auf einmal — eine je Zeile</span>
+                    <span>{t.mehrereEineJeZeile}</span>
                     <textarea
                         className="pm-fb-eingabe pm-fb-eingabe--mehrzeilig"
                         rows={6}
@@ -65,14 +69,14 @@ export default function Optionsliste({ optionen, onChange }: Props) {
                             setMassenModus(false);
                         }}
                     >
-                        Übernehmen
+                        {t.uebernehmen}
                     </button>
                     <button
                         type="button"
                         className="pm-fb-knopf pm-fb-knopf--still"
                         onClick={() => setMassenModus(false)}
                     >
-                        Abbrechen
+                        {t.abbrechen}
                     </button>
                 </div>
             </div>
@@ -86,13 +90,13 @@ export default function Optionsliste({ optionen, onChange }: Props) {
                     <input
                         className="pm-fb-eingabe"
                         value={option}
-                        placeholder={`Antwort ${index + 1}`}
+                        placeholder={t.antwort(index + 1)}
                         onChange={(e) => setzen(index, e.target.value)}
                     />
                     <button
                         type="button"
                         className="pm-fb-knopf pm-fb-knopf--still"
-                        aria-label={`Antwort ${index + 1} nach oben`}
+                        aria-label={t.antwortNachOben(index + 1)}
                         disabled={index === 0}
                         onClick={() => tauschen(index, index - 1)}
                     >
@@ -101,7 +105,7 @@ export default function Optionsliste({ optionen, onChange }: Props) {
                     <button
                         type="button"
                         className="pm-fb-knopf pm-fb-knopf--still"
-                        aria-label={`Antwort ${index + 1} nach unten`}
+                        aria-label={t.antwortNachUnten(index + 1)}
                         disabled={index === optionen.length - 1}
                         onClick={() => tauschen(index, index + 1)}
                     >
@@ -110,7 +114,7 @@ export default function Optionsliste({ optionen, onChange }: Props) {
                     <button
                         type="button"
                         className="pm-fb-knopf pm-fb-knopf--still"
-                        aria-label={`Antwort ${index + 1} entfernen`}
+                        aria-label={t.antwortEntfernen(index + 1)}
                         onClick={() => entfernen(index)}
                     >
                         ✕
@@ -124,7 +128,7 @@ export default function Optionsliste({ optionen, onChange }: Props) {
                     className="pm-fb-knopf"
                     onClick={() => onChange([...optionen, ''])}
                 >
-                    + Antwort
+                    {t.antwortAnlegen}
                 </button>
                 <button
                     type="button"
@@ -134,7 +138,7 @@ export default function Optionsliste({ optionen, onChange }: Props) {
                         setMassenModus(true);
                     }}
                 >
-                    Mehrere auf einmal
+                    {t.mehrereAufEinmal}
                 </button>
             </div>
         </div>

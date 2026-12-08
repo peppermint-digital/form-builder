@@ -12,33 +12,30 @@ import {
     type Vergleich,
     type Wirkung,
 } from '../../core';
+import { useTexte } from '../sprache';
 import type { Woerter } from './fragekarte';
-
+import { umfrageTexte } from './sprache';
 
 /**
  * Die Vergleiche in der Sprache, in der jemand die Frage stellt.
  *
- * „is" ist der gespeicherte Wert; „ist gleich" ist das, was man meint. Die
- * Reihenfolge folgt der Haeufigkeit, nicht dem Alphabet — `is` steht oben,
- * weil „wenn Antwort X" die Regel ist, die fast jeder zuerst baut.
+ * „is" ist der gespeicherte Wert; „ist gleich" ist das, was man meint (die
+ * Beschriftungen stehen im Woerterbuch). Die Reihenfolge folgt der
+ * Haeufigkeit, nicht dem Alphabet — `is` steht oben, weil „wenn Antwort X"
+ * die Regel ist, die fast jeder zuerst baut.
  */
-const VERGLEICHE: Array<{ wert: Vergleich; label: string; ohneWert?: boolean }> = [
-    { wert: 'is', label: 'ist gleich' },
-    { wert: 'is_not', label: 'ist nicht' },
-    { wert: 'contains', label: 'enthält' },
-    { wert: 'not_contains', label: 'enthält nicht' },
-    { wert: 'filled', label: 'ist beantwortet', ohneWert: true },
-    { wert: 'empty', label: 'ist nicht beantwortet', ohneWert: true },
-    { wert: 'gt', label: 'ist größer als' },
-    { wert: 'lt', label: 'ist kleiner als' },
+const VERGLEICHE: Array<{ wert: Vergleich; ohneWert?: boolean }> = [
+    { wert: 'is' },
+    { wert: 'is_not' },
+    { wert: 'contains' },
+    { wert: 'not_contains' },
+    { wert: 'filled', ohneWert: true },
+    { wert: 'empty', ohneWert: true },
+    { wert: 'gt' },
+    { wert: 'lt' },
 ];
 
-const WIRKUNGEN: Array<{ wert: Wirkung; label: string }> = [
-    { wert: 'show', label: 'zeigen' },
-    { wert: 'hide', label: 'ausblenden' },
-    { wert: 'require', label: 'zur Pflicht machen' },
-    { wert: 'optional', label: 'freiwillig machen' },
-];
+const WIRKUNGEN: Wirkung[] = ['show', 'hide', 'require', 'optional'];
 
 interface Props {
     definition: FormularDefinition;
@@ -54,8 +51,6 @@ interface Props {
     /** Alle Felder VOR dem Ziel — nur die koennen darueber entscheiden. */
     vorgaenger: FormularFeld[];
     woerter: Woerter;
-    /** Wie das Ziel in den Saetzen heisst — „Frage" oder „Block". */
-    was: string;
     onChange: (definition: FormularDefinition) => void;
 }
 
@@ -81,17 +76,16 @@ export default function Bedingungen({
     ziel,
     vorgaenger,
     woerter,
-    was,
     onChange,
 }: Props) {
+    const t = useTexte(umfrageTexte);
+    const istBlock = ziel.kind === 'group';
     const regeln = regelnFuerZiel(definition, ziel.kind, ziel.ref);
 
     if (vorgaenger.length === 0) {
         return (
             <p className="pm-fb-hinweis">
-                {was === 'Block'
-                    ? 'Ein Block ganz oben kann von nichts abhängen — es ist noch nichts beantwortet.'
-                    : `Die erste ${woerter.einzahl} kann von nichts abhängen — es ist noch nichts beantwortet.`}
+                {istBlock ? t.blockGanzOben : t.ersteFrage(woerter)}
             </p>
         );
     }
@@ -99,9 +93,7 @@ export default function Bedingungen({
     return (
         <div className="pm-fb-bedingungen">
             {regeln.length === 0 && (
-                <p className="pm-fb-hinweis">
-                    Wird immer gezeigt.
-                </p>
+                <p className="pm-fb-hinweis">{t.immerGezeigt}</p>
             )}
 
             {regeln.map((regel) => (
@@ -121,7 +113,7 @@ export default function Bedingungen({
                     onChange(regelAnlegen(definition, vorgaenger[0]!.name, ziel))
                 }
             >
-                + Bedingung
+                {t.bedingungAnlegen}
             </button>
 
             {/*
@@ -133,11 +125,7 @@ export default function Bedingungen({
                 verschwindet.
             */}
             {regeln.some((regel) => regel.effect === 'show') && (
-                <p className="pm-fb-hinweis">
-                    Sobald es eine „zeigen"-Bedingung gibt, ist{' '}
-                    {was === 'Block' ? 'der Block' : `die ${woerter.einzahl}`}{' '}
-                    verborgen, bis eine davon zutrifft.
-                </p>
+                <p className="pm-fb-hinweis">{t.zeigenVerborgen(woerter, istBlock)}</p>
             )}
         </div>
     );
@@ -154,13 +142,15 @@ function Regelzeile({
     definition: FormularDefinition;
     onChange: (definition: FormularDefinition) => void;
 }) {
+    const t = useTexte(umfrageTexte);
+
     return (
         <div className="pm-fb-regel">
             <div className="pm-fb-regel__kopf">
                 <select
                     className="pm-fb-eingabe pm-fb-eingabe--schmal"
                     value={regel.effect}
-                    aria-label="Wirkung"
+                    aria-label={t.wirkung}
                     onChange={(e) =>
                         onChange(
                             regelAendern(definition, regel.id, {
@@ -170,19 +160,19 @@ function Regelzeile({
                     }
                 >
                     {WIRKUNGEN.map((w) => (
-                        <option key={w.wert} value={w.wert}>
-                            {w.label}
+                        <option key={w} value={w}>
+                            {t.wirkungen[w]}
                         </option>
                     ))}
                 </select>
 
-                <span>wenn</span>
+                <span>{t.wenn}</span>
 
                 {regel.tests.length > 1 && (
                     <select
                         className="pm-fb-eingabe pm-fb-eingabe--schmal"
                         value={regel.match}
-                        aria-label="Verknüpfung"
+                        aria-label={t.verknuepfung}
                         onChange={(e) =>
                             onChange(
                                 regelAendern(definition, regel.id, {
@@ -191,8 +181,8 @@ function Regelzeile({
                             )
                         }
                     >
-                        <option value="all">alle zutreffen</option>
-                        <option value="any">eines zutrifft</option>
+                        <option value="all">{t.alleZutreffen}</option>
+                        <option value="any">{t.einesZutrifft}</option>
                     </select>
                 )}
 
@@ -201,7 +191,7 @@ function Regelzeile({
                     className="pm-fb-knopf pm-fb-knopf--gefahr"
                     onClick={() => onChange(regelEntfernen(definition, regel.id))}
                 >
-                    Bedingung löschen
+                    {t.bedingungLoeschen}
                 </button>
             </div>
 
@@ -215,7 +205,7 @@ function Regelzeile({
                         <select
                             className="pm-fb-eingabe"
                             value={pruefung.field}
-                            aria-label="Frage"
+                            aria-label={t.frage}
                             onChange={(e) =>
                                 onChange(
                                     pruefungAendern(definition, regel.id, index, {
@@ -233,7 +223,7 @@ function Regelzeile({
                             */}
                             {quelle === undefined && (
                                 <option value={pruefung.field}>
-                                    {pruefung.field} (steht nicht davor)
+                                    {t.stehtNichtDavor(pruefung.field)}
                                 </option>
                             )}
                             {vorgaenger.map((f) => (
@@ -246,7 +236,7 @@ function Regelzeile({
                         <select
                             className="pm-fb-eingabe pm-fb-eingabe--schmal"
                             value={pruefung.op}
-                            aria-label="Vergleich"
+                            aria-label={t.vergleich}
                             onChange={(e) =>
                                 onChange(
                                     pruefungAendern(definition, regel.id, index, {
@@ -257,7 +247,7 @@ function Regelzeile({
                         >
                             {VERGLEICHE.map((v) => (
                                 <option key={v.wert} value={v.wert}>
-                                    {v.label}
+                                    {t.vergleiche[v.wert]}
                                 </option>
                             ))}
                         </select>
@@ -271,7 +261,7 @@ function Regelzeile({
                                 <select
                                     className="pm-fb-eingabe"
                                     value={pruefung.value ?? ''}
-                                    aria-label="Wert"
+                                    aria-label={t.wert}
                                     onChange={(e) =>
                                         onChange(
                                             pruefungAendern(definition, regel.id, index, {
@@ -280,7 +270,7 @@ function Regelzeile({
                                         )
                                     }
                                 >
-                                    <option value="">— wählen —</option>
+                                    <option value="">{t.waehlen}</option>
                                     {optionen
                                         .filter((o) => o.trim() !== '')
                                         .map((o) => (
@@ -293,7 +283,7 @@ function Regelzeile({
                                 <input
                                     className="pm-fb-eingabe"
                                     value={pruefung.value ?? ''}
-                                    aria-label="Wert"
+                                    aria-label={t.wert}
                                     onChange={(e) =>
                                         onChange(
                                             pruefungAendern(definition, regel.id, index, {
@@ -307,7 +297,7 @@ function Regelzeile({
                         <button
                             type="button"
                             className="pm-fb-knopf pm-fb-knopf--still"
-                            aria-label="Prüfung entfernen"
+                            aria-label={t.pruefungEntfernen}
                             onClick={() =>
                                 onChange(pruefungEntfernen(definition, regel.id, index))
                             }
@@ -325,7 +315,7 @@ function Regelzeile({
                     onChange(pruefungAnlegen(definition, regel.id, vorgaenger[0]!.name))
                 }
             >
-                + und noch eine Prüfung
+                {t.nochEinePruefung}
             </button>
         </div>
     );

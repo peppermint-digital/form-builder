@@ -19,11 +19,14 @@ import type {
     AufgeloesterKnoten,
     FormularDefinition,
     FormularFeld,
+    Locale,
     RoheDefinition,
 } from '../../core';
 import type { FeldTypAuswahl } from '../editor/feldmaske';
+import { Sprachrahmen, useLocale, useTexte } from '../sprache';
 import Block from './block';
 import Fragekarte, { type Woerter } from './fragekarte';
+import { umfrageTexte } from './sprache';
 import { vorschlaege, type Typvorschlag } from './typwahl';
 
 export interface UmfrageBuilderProps {
@@ -33,13 +36,20 @@ export interface UmfrageBuilderProps {
      * Wie die Dinge heißen. „Frage" ist für eine Umfrage richtig und für ein
      * Anmeldeformular falsch — das Paket kann die Ansicht, das Produkt
      * benennt sie. Dasselbe Muster wie `gesperrteFelder`.
+     *
+     * In der Sprache von `locale` uebergeben — ohne Angabe gilt die Vorgabe
+     * der Sprache („Frage" / „Question").
      */
     woerter?: Woerter;
     gesperrteFelder?: Record<string, string>;
     zusatzTypen?: FeldTypAuswahl[];
+    /**
+     * Sprache der festen Texte (`de` | `en`). Ohne Angabe gilt die des
+     * Umfelds, sonst Deutsch — wie vor Einfuehrung der Option.
+     */
+    locale?: Locale;
 }
 
-const VORGABE_WOERTER: Woerter = { einzahl: 'Frage', mehrzahl: 'Fragen' };
 const KEINE_SPERREN: Record<string, string> = {};
 const KEINE_TYPEN: FeldTypAuswahl[] = [];
 
@@ -65,16 +75,26 @@ const KEINE_TYPEN: FeldTypAuswahl[] = [];
  * sobald es irgendwo eine Regel gibt, wäre für jede gewachsene Umfrage
  * unbenutzbar — und die Gefahr, gegen die sie sich sperrt, gibt es nicht.
  */
-export default function UmfrageBuilder({
+export default function UmfrageBuilder({ locale, ...props }: UmfrageBuilderProps) {
+    return (
+        <Sprachrahmen locale={locale}>
+            <Aufbau {...props} />
+        </Sprachrahmen>
+    );
+}
+
+function Aufbau({
     definition,
     onChange,
-    woerter = VORGABE_WOERTER,
+    woerter: uebergeben,
     gesperrteFelder = KEINE_SPERREN,
     zusatzTypen = KEINE_TYPEN,
-}: UmfrageBuilderProps) {
+}: Omit<UmfrageBuilderProps, 'locale'>) {
+    const t = useTexte(umfrageTexte);
+    const woerter = uebergeben ?? t.vorgabeWoerter;
     const gelesen = definitionLesen(definition);
     const felder = felderInReihenfolge(gelesen);
-    const typen = vorschlaege(zusatzTypen);
+    const typen = vorschlaege(zusatzTypen, useLocale());
     // `leereRahmenBehalten`: Ein frisch angelegter Block ist immer leer, und
     // einer, der erst beim ersten Feld erscheint, laesst sich nicht befuellen.
     const knoten = layoutAufloesen(gelesen, { leereRahmenBehalten: true });
@@ -106,10 +126,7 @@ export default function UmfrageBuilder({
                         onChange={onChange}
                     >
                         {eintrag.children.length === 0 ? (
-                            <p className="pm-fb-hinweis">
-                                Noch leer. Schieb {woerter.mehrzahl} über die Auswahl
-                                unter einer Frage hierher.
-                            </p>
+                            <p className="pm-fb-hinweis">{t.blockLeer(woerter)}</p>
                         ) : (
                             zeichnen(eintrag.children)
                         )}
@@ -206,17 +223,14 @@ export default function UmfrageBuilder({
             {(hatVerzweigung || hatBedingungen) && (
                 <p className="pm-fb-umfrage__hinweis">
                     {hatVerzweigung
-                        ? `Diese${woerter.einzahl === 'Frage' ? '' : 's'} ${woerter.mehrzahl.toLowerCase()} folgen einer Verzweigung: Je nach Antwort geht es anders weiter. `
-                        : 'Einige Teile werden nur bei bestimmten Antworten gezeigt. '}
-                    Das lässt sich hier nicht darstellen — in der Struktur schon.
-                    Änderungen an dieser Stelle lassen die Verzweigung unberührt.
+                        ? t.hinweisVerzweigung(woerter)
+                        : t.hinweisBedingungen}
+                    {t.hinweisNichtDarstellbar}
                 </p>
             )}
 
             {felder.length === 0 && (
-                <p className="pm-fb-umfrage__leer">
-                    Noch keine {woerter.mehrzahl}.
-                </p>
+                <p className="pm-fb-umfrage__leer">{t.nochKeine(woerter)}</p>
             )}
 
             {/*
@@ -231,10 +245,10 @@ export default function UmfrageBuilder({
                     type="button"
                     className="pm-fb-knopf pm-fb-knopf--still"
                     onClick={() =>
-                        onChange(rahmenHinzufuegen(gelesen, 'group', 'Neuer Block'))
+                        onChange(rahmenHinzufuegen(gelesen, 'group', t.neuerBlock))
                     }
                 >
-                    + Block (mehrere {woerter.mehrzahl} unter einer Bedingung)
+                    {t.blockAnlegen(woerter)}
                 </button>
             )}
 
@@ -244,12 +258,12 @@ export default function UmfrageBuilder({
                     className="pm-fb-knopf pm-fb-umfrage__anlegen"
                     onClick={() => setWahlOffen(true)}
                 >
-                    + {woerter.einzahl} hinzufügen
+                    {t.hinzufuegen(woerter)}
                 </button>
             ) : (
                 <div className="pm-fb-typwahl">
                     <div className="pm-fb-typwahl__kopf">
-                        <strong>Was für eine {woerter.einzahl}?</strong>
+                        <strong>{t.wasFuerEine(woerter)}</strong>
                         <button
                             type="button"
                             className="pm-fb-knopf pm-fb-knopf--still"
@@ -258,7 +272,7 @@ export default function UmfrageBuilder({
                                 setAlleTypen(false);
                             }}
                         >
-                            Abbrechen
+                            {t.abbrechen}
                         </button>
                     </div>
 
@@ -294,7 +308,7 @@ export default function UmfrageBuilder({
                             className="pm-fb-knopf pm-fb-knopf--still"
                             onClick={() => setAlleTypen(true)}
                         >
-                            Mehr Arten
+                            {t.mehrArten}
                         </button>
                     )}
                 </div>

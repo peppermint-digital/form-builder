@@ -7,8 +7,10 @@ import {
     type FormularDefinition,
     type FormularFeld,
 } from '../../core';
+import { useTexte } from '../sprache';
 import Bedingungen from './bedingungen';
 import type { Woerter } from './fragekarte';
+import { umfrageTexte } from './sprache';
 
 interface Props {
     definition: FormularDefinition;
@@ -43,6 +45,7 @@ export default function Block({
     onChange,
     children,
 }: Props) {
+    const t = useTexte(umfrageTexte);
     const [logikOffen, setLogikOffen] = useState(false);
     const regeln = regelnFuerZiel(definition, 'group', id);
 
@@ -52,8 +55,8 @@ export default function Block({
                 <input
                     className="pm-fb-eingabe pm-fb-block__titel"
                     value={title ?? ''}
-                    placeholder="Block ohne Titel"
-                    aria-label="Titel des Blocks"
+                    placeholder={t.blockOhneTitel}
+                    aria-label={t.blockTitel}
                     onChange={(e) =>
                         onChange(rahmenAendern(definition, id, { title: e.target.value }))
                     }
@@ -65,7 +68,7 @@ export default function Block({
                     aria-expanded={logikOffen}
                     onClick={() => setLogikOffen(!logikOffen)}
                 >
-                    Wann zeigen?
+                    {t.wannZeigen}
                     {regeln.length > 0 && ` (${regeln.length})`}
                 </button>
 
@@ -79,7 +82,7 @@ export default function Block({
                     className="pm-fb-knopf pm-fb-knopf--still"
                     onClick={() => onChange(rahmenEntfernen(definition, id))}
                 >
-                    Block auflösen ({woerter.mehrzahl} bleiben)
+                    {t.blockAufloesen(woerter)}
                 </button>
             </header>
 
@@ -89,7 +92,6 @@ export default function Block({
                     ziel={{ kind: 'group', ref: id }}
                     vorgaenger={vorgaenger}
                     woerter={woerter}
-                    was="Block"
                     onChange={onChange}
                 />
             )}

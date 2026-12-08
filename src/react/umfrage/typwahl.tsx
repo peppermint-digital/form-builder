@@ -1,4 +1,6 @@
+import type { Locale } from '../../core';
 import type { FeldTypAuswahl } from '../editor/feldmaske';
+import { TYPVORSCHLAEGE_EN } from './sprache';
 
 /**
  * Was ein Fragetyp im Formular ergibt — als Beispiel, nicht als Beschreibung.
@@ -112,17 +114,25 @@ export const TYPVORSCHLAEGE: Typvorschlag[] = [
 ];
 
 /**
- * Die Vorschläge, ergänzt um die produkteigenen Typen.
+ * Die Vorschläge, ergänzt um die produkteigenen Typen — in der gewünschten
+ * Sprache. Die Typen der Anwendung bringen ihren Namen selbst mit.
  *
  * Ein eigener Typ ohne Beispieltext bekommt keinen erfundenen — er steht
  * unter „Mehr" mit seinem Namen. Eine ausgedachte Beschreibung wäre schlimmer
  * als keine: Sie sähe aus wie eine Zusage.
  */
-export function vorschlaege(zusatzTypen: FeldTypAuswahl[] = []): Typvorschlag[] {
+export function vorschlaege(
+    zusatzTypen: FeldTypAuswahl[] = [],
+    locale: Locale = 'de',
+): Typvorschlag[] {
     const bekannt = new Set(TYPVORSCHLAEGE.map((v) => v.wert));
+    const eigene =
+        locale === 'en'
+            ? TYPVORSCHLAEGE.map((v) => ({ ...v, ...TYPVORSCHLAEGE_EN[v.wert] }))
+            : TYPVORSCHLAEGE;
 
     return [
-        ...TYPVORSCHLAEGE,
+        ...eigene,
         ...zusatzTypen
             .filter((typ) => !bekannt.has(typ.wert))
             .map((typ) => ({

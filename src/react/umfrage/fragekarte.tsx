@@ -2,8 +2,10 @@ import { useState } from 'react';
 
 import { regelnFuerZiel, STUFEN_MAX, STUFEN_MIN, STUFEN_VORGABE } from '../../core';
 import type { FormularDefinition, FormularFeld } from '../../core';
+import { useTexte } from '../sprache';
 import Bedingungen from './bedingungen';
 import Optionsliste from './optionsliste';
+import { umfrageTexte } from './sprache';
 import type { Typvorschlag } from './typwahl';
 
 export interface Woerter {
@@ -71,6 +73,7 @@ export default function Fragekarte({
     onHoch,
     onRunter,
 }: Props) {
+    const t = useTexte(umfrageTexte);
     const [erweitert, setErweitert] = useState(false);
     const [logikOffen, setLogikOffen] = useState(false);
     const typ = typen.find((t) => t.wert === feld.type);
@@ -80,14 +83,14 @@ export default function Fragekarte({
         <article className="pm-fb-frage">
             <header className="pm-fb-frage__kopf">
                 <span className="pm-fb-frage__nummer">
-                    {woerter.einzahl} {nummer} von {anzahl}
+                    {t.nummer(woerter, nummer, anzahl)}
                 </span>
 
                 <span className="pm-fb-frage__werkzeuge">
                     <button
                         type="button"
                         className="pm-fb-knopf pm-fb-knopf--still"
-                        aria-label={`${woerter.einzahl} ${nummer} nach oben`}
+                        aria-label={t.nachOben(woerter, nummer)}
                         disabled={nummer === 1}
                         onClick={onHoch}
                     >
@@ -96,7 +99,7 @@ export default function Fragekarte({
                     <button
                         type="button"
                         className="pm-fb-knopf pm-fb-knopf--still"
-                        aria-label={`${woerter.einzahl} ${nummer} nach unten`}
+                        aria-label={t.nachUnten(woerter, nummer)}
                         disabled={nummer === anzahl}
                         onClick={onRunter}
                     >
@@ -113,7 +116,7 @@ export default function Fragekarte({
                         className="pm-fb-knopf pm-fb-knopf--still"
                         onClick={onDuplizieren}
                     >
-                        Duplizieren
+                        {t.duplizieren}
                     </button>
                     <button
                         type="button"
@@ -122,7 +125,7 @@ export default function Fragekarte({
                         title={sperrgrund}
                         onClick={onEntfernen}
                     >
-                        Löschen
+                        {t.loeschen}
                     </button>
                 </span>
             </header>
@@ -147,13 +150,13 @@ export default function Fragekarte({
             <input
                 className="pm-fb-eingabe pm-fb-frage__text"
                 value={feld.label}
-                placeholder={`${woerter.einzahl} eingeben …`}
+                placeholder={t.eingeben(woerter)}
                 onChange={(e) => onChange({ label: e.target.value })}
             />
 
             <div className="pm-fb-maske__reihe">
                 <label className="pm-fb-maske__feld">
-                    <span>Art der Antwort</span>
+                    <span>{t.artDerAntwort}</span>
                     <select
                         className="pm-fb-eingabe"
                         value={feld.type}
@@ -176,7 +179,7 @@ export default function Fragekarte({
                         checked={feld.required === true}
                         onChange={(e) => onChange({ required: e.target.checked })}
                     />
-                    <span>Pflicht</span>
+                    <span>{t.pflicht}</span>
                 </label>
             </div>
 
@@ -190,7 +193,7 @@ export default function Fragekarte({
             {feld.type === 'scale' && (
                 <div className="pm-fb-maske__reihe">
                     <label className="pm-fb-maske__feld">
-                        <span>Stufen</span>
+                        <span>{t.stufen}</span>
                         <input
                             className="pm-fb-eingabe"
                             type="number"
@@ -201,7 +204,7 @@ export default function Fragekarte({
                         />
                     </label>
                     <label className="pm-fb-maske__feld">
-                        <span>Darstellung</span>
+                        <span>{t.darstellung}</span>
                         <select
                             className="pm-fb-eingabe"
                             value={feld.skalaDarstellung ?? 'zahlen'}
@@ -212,20 +215,16 @@ export default function Fragekarte({
                                 })
                             }
                         >
-                            <option value="zahlen">Zahlen</option>
-                            <option value="sterne">Sterne</option>
-                            <option value="smilies">Smilies</option>
+                            <option value="zahlen">{t.zahlen}</option>
+                            <option value="sterne">{t.sterne}</option>
+                            <option value="smilies">{t.smilies}</option>
                         </select>
                     </label>
                 </div>
             )}
 
             {feld.type === 'nps' && (
-                <p className="pm-fb-hinweis">
-                    Feste Skala von 0 bis 10. Wer 9 oder 10 gibt, zählt als
-                    Promotor, wer 0 bis 6 gibt, als Detraktor — daran hängt die
-                    Auswertung.
-                </p>
+                <p className="pm-fb-hinweis">{t.npsHinweis}</p>
             )}
 
             <div className="pm-fb-frage__leiste">
@@ -242,7 +241,7 @@ export default function Fragekarte({
                     aria-expanded={logikOffen}
                     onClick={() => setLogikOffen(!logikOffen)}
                 >
-                    Wann zeigen?
+                    {t.wannZeigen}
                     {regeln.length > 0 && ` (${regeln.length})`}
                 </button>
 
@@ -252,7 +251,7 @@ export default function Fragekarte({
                     aria-expanded={erweitert}
                     onClick={() => setErweitert(!erweitert)}
                 >
-                    {erweitert ? 'Weniger' : 'Erweitert'}
+                    {erweitert ? t.weniger : t.erweitert}
                 </button>
             </div>
 
@@ -262,7 +261,6 @@ export default function Fragekarte({
                     ziel={{ kind: 'field', ref: feld.name }}
                     vorgaenger={vorgaenger}
                     woerter={woerter}
-                    was={woerter.einzahl}
                     onChange={onDefinition}
                 />
             )}
@@ -270,7 +268,7 @@ export default function Fragekarte({
             {erweitert && (
                 <div className="pm-fb-frage__erweitert">
                     <label className="pm-fb-maske__feld">
-                        <span>Hinweis unter der {woerter.einzahl}</span>
+                        <span>{t.hinweisUnter(woerter)}</span>
                         <input
                             className="pm-fb-eingabe"
                             value={feld.hinweis ?? ''}
@@ -279,7 +277,7 @@ export default function Fragekarte({
                     </label>
 
                     <label className="pm-fb-maske__feld">
-                        <span>Platzhalter im Feld</span>
+                        <span>{t.platzhalter}</span>
                         <input
                             className="pm-fb-eingabe"
                             value={feld.placeholder ?? ''}
@@ -289,21 +287,21 @@ export default function Fragekarte({
 
                     {bloecke.length > 0 && (
                         <label className="pm-fb-maske__feld">
-                            <span>Gehört zum Block</span>
+                            <span>{t.gehoertZumBlock}</span>
                             <select
                                 className="pm-fb-eingabe"
                                 // Ausdrueckliche Beschriftung: Der Hinweistext
                                 // steht im selben `<label>` und wanderte sonst
                                 // in den Namen des Feldes — vorgelesen waere
                                 // das ein Absatz statt einer Beschriftung.
-                                aria-label="Gehört zum Block"
+                                aria-label={t.gehoertZumBlock}
                                 value={aktuellerBlock ?? ''}
                                 onChange={(e) => onBlock(e.target.value || null)}
                             >
                                 {/* Der leere Eintrag ist der Weg zurück. Ohne
                                     ihn wäre das Einsortieren eine
                                     Einbahnstraße. */}
-                                <option value="">— keinem —</option>
+                                <option value="">{t.keinem}</option>
                                 {bloecke.map((b) => (
                                     <option key={b.id} value={b.id}>
                                         {b.titel}
@@ -311,15 +309,13 @@ export default function Fragekarte({
                                 ))}
                             </select>
                             <small className="pm-fb-hinweis">
-                                Alle {woerter.mehrzahl} eines Blocks hängen an
-                                DESSEN Bedingung — eine Regel statt einer je
-                                {' '}{woerter.einzahl}.
+                                {t.blockRegelHinweis(woerter)}
                             </small>
                         </label>
                     )}
 
                     <label className="pm-fb-maske__feld">
-                        <span>Datenschlüssel</span>
+                        <span>{t.datenschluessel}</span>
                         <input
                             className="pm-fb-eingabe"
                             value={feld.name}
@@ -327,10 +323,7 @@ export default function Fragekarte({
                             onChange={(e) => onChange({ name: e.target.value })}
                         />
                         <small className="pm-fb-hinweis">
-                            {sperrgrund ??
-                                'Unter diesem Namen liegen die Antworten. Ändern macht ' +
-                                    'alle bereits gegebenen Antworten unauffindbar — ohne ' +
-                                    'dass sichtbar etwas kaputtgeht.'}
+                            {sperrgrund ?? t.datenschluesselHinweis}
                         </small>
                     </label>
                 </div>
