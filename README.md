@@ -157,6 +157,27 @@ Funktionen (`vorschlaege`, `pruefungText`, `kantenAusDefinition`,
 `knotenAusDefinition`, `regelKnoten`) nehmen die Sprache als letzten
 Parameter. Auf der Laravel-Seite: `$pruefer->pruefen($neu, $bisher, $belegung, 'en')`.
 
+### Optionen anders beschriften als ihr Wert
+
+Was der Anwender eintippt, übersetzt das Paket nicht — die Anwendung kann
+aber eine Anzeige je Wert mitgeben. Ein englischer Gast sieht „Yes",
+gespeichert wird weiter „Ja":
+
+```ts
+{ name: 'teilnahme', type: 'radio', options: ['Ja', 'Nein'],
+  optionLabels: { Ja: 'Yes', Nein: 'No' } }
+// Matrix-Gruppe:
+{ type: 'group', id: 'g1', matrix: { spalten: ['Gut', 'Schlecht'],
+  spaltenLabels: { Gut: 'Good', Schlecht: 'Poor' } }, children: [ … ] }
+```
+
+Nur Darstellung: Gespeichert, validiert (`in:`) und in Bedingungen
+verglichen wird der **Wert**. Fehlt ein Eintrag oder ist er leer, steht der
+Wert da. Eine eigene `Matrix`-Komponente bekommt die Spaltenköpfe als
+`spaltenLabels?: string[]` (gleiche Reihenfolge wie `spalten`); `anzeigeVon(labels, wert)`
+schlägt eine einzelne Anzeige nach. Die Editoren pflegen beides nicht, werfen
+es beim Bearbeiten aber auch nicht weg.
+
 ## Installation
 
 ```bash
