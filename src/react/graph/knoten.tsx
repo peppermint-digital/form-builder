@@ -1,5 +1,8 @@
 import { Handle, NodeResizer, Position, type NodeProps } from '@xyflow/react';
 
+import { useTexte } from '../sprache';
+import { graphTexte } from './sprache';
+
 /**
  * Die drei Knotenarten des Graphen.
  *
@@ -22,6 +25,7 @@ export interface FeldKnotenDaten extends Record<string, unknown> {
 
 export function FeldKnoten({ data, selected }: NodeProps) {
     const daten = data as FeldKnotenDaten;
+    const t = useTexte(graphTexte);
 
     return (
         <div
@@ -55,13 +59,13 @@ export function FeldKnoten({ data, selected }: NodeProps) {
                 */}
                 {daten.spalten > 1 && (
                     <span className="pm-fb-knoten__spalte">
-                        Spalte {daten.spalte} von {daten.spalten}
+                        {t.spalteVon(daten.spalte, daten.spalten)}
                     </span>
                 )}
 
                 {daten.gesperrt && (
                     <span className="pm-fb-knoten__sperre" title={daten.gesperrt}>
-                        gesperrt
+                        {t.gesperrt}
                     </span>
                 )}
             </div>
@@ -137,6 +141,7 @@ export interface RegelKnotenDaten extends Record<string, unknown> {
  */
 export function RegelKnoten({ data, selected }: NodeProps) {
     const daten = data as RegelKnotenDaten;
+    const t = useTexte(graphTexte);
 
     return (
         <div
@@ -153,13 +158,13 @@ export function RegelKnoten({ data, selected }: NodeProps) {
                     className="pm-fb-knopf pm-fb-knopf--gefahr"
                     onClick={daten.entfernen}
                 >
-                    Löschen
+                    {t.loeschen}
                 </button>
             </div>
 
             {daten.imKreis && (
                 <div className="pm-fb-knoten__warnung">
-                    Hängt im Kreis — wird nicht angewendet
+                    {t.imKreis}
                 </div>
             )}
 
@@ -183,15 +188,16 @@ export interface SystemKnotenDaten extends Record<string, unknown> {
  */
 export function SystemKnoten({ data }: NodeProps) {
     const daten = data as SystemKnotenDaten;
+    const t = useTexte(graphTexte);
 
     return (
         <div className="pm-fb-knoten pm-fb-knoten--system">
             <div className="pm-fb-knoten__titel">{daten.titel}</div>
             <div className="pm-fb-knoten__zeile">
                 <span className="pm-fb-knoten__typ">
-                    {daten.position === 'vorher' ? 'über dem Formular' : 'unter dem Formular'}
+                    {daten.position === 'vorher' ? t.ueberDemFormular : t.unterDemFormular}
                 </span>
-                <span className="pm-fb-knoten__system">automatisch</span>
+                <span className="pm-fb-knoten__system">{t.automatisch}</span>
             </div>
         </div>
     );

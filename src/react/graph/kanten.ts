@@ -3,11 +3,13 @@ import type {
     Bedingungsregel,
     FormularDefinition,
     Knotenposition,
+    Locale,
 } from '../../core';
 // Die reine Datenarbeit an den Regeln liegt im Kern — sie ist keine Graphik,
 // und eine zweite Ansicht muss sie bedienen koennen, ohne React Flow zu laden.
 import { regelAnlegen, regelEntfernen } from '../../core';
 import { knotenId, knotenRef, naechsteKennung, zielArtVon } from './kennung';
+import { graphTexteFuer } from './sprache';
 
 /*
  * Weitergereicht, damit der Graph-Einstiegspunkt seine Schnittstelle behaelt.
@@ -57,25 +59,6 @@ export interface RegelKnoten {
     imKreis: boolean;
 }
 
-/** Wie eine Wirkung an der Kante steht. */
-const WIRKUNG_TEXT: Record<Bedingungsregel['effect'], string> = {
-    show: 'zeigen',
-    hide: 'verbergen',
-    require: 'Pflicht',
-    optional: 'freiwillig',
-};
-
-const VERGLEICH_TEXT: Record<string, string> = {
-    is: 'ist',
-    is_not: 'ist nicht',
-    contains: 'enthält',
-    not_contains: 'enthält nicht',
-    filled: 'ist ausgefüllt',
-    empty: 'ist leer',
-    gt: '>',
-    lt: '<',
-};
-
 /**
  * Die Kurzfassung einer Pruefung, wie sie an der Kante steht.
  *
@@ -84,8 +67,10 @@ const VERGLEICH_TEXT: Record<string, string> = {
  */
 export function pruefungText(
     pruefung: Bedingungsregel['tests'][number],
+    /** Sprache der Beschriftung. Ohne Angabe Deutsch. */
+    locale: Locale = 'de',
 ): string {
-    const vergleich = VERGLEICH_TEXT[pruefung.op] ?? pruefung.op;
+    const vergleich = graphTexteFuer(locale).vergleich[pruefung.op] ?? pruefung.op;
 
     return pruefung.value === undefined
         ? `${pruefung.field} ${vergleich}`
@@ -109,7 +94,10 @@ export function regelKnoten(
      * mit Schritten mitten durch die Knoten.
      */
     unterkante = 0,
+    /** Sprache der Titel. Ohne Angabe Deutsch. */
+    locale: Locale = 'de',
 ): RegelKnoten[] {
+    const t = graphTexteFuer(locale);
     const gespeichert = definition.graph?.positions ?? {};
 
     return (definition.conditions ?? []).map((regel, index) => {
@@ -124,7 +112,7 @@ export function regelKnoten(
             },
             breite: MASSE.feldBreite,
             hoehe: MASSE.feldHoehe,
-            titel: `${WIRKUNG_TEXT[regel.effect]} · ${regel.match === 'any' ? 'oder' : 'und'}`,
+            titel: `${t.wirkung[regel.effect]} · ${regel.match === 'any' ? t.oder : t.und}`,
             imKreis: zyklen.includes(regel.id),
         };
     });
@@ -137,7 +125,10 @@ export function regelKnoten(
 export function kantenAusDefinition(
     definition: FormularDefinition,
     zyklen: string[] = [],
+    /** Sprache der Beschriftungen. Ohne Angabe Deutsch. */
+    locale: Locale = 'de',
 ): GraphKante[] {
+    const t = graphTexteFuer(locale);
     const kanten: GraphKante[] = [];
 
     for (const regel of definition.conditions ?? []) {
@@ -149,7 +140,7 @@ export function kantenAusDefinition(
                 id: `${regel.id}__test${index}`,
                 quelle: knotenId('feld', pruefung.field),
                 ziel: regelKnotenId,
-                beschriftung: pruefungText(pruefung),
+                beschriftung: pruefungText(pruefung, locale),
                 art: 'bedingung',
                 ...(imKreis ? { imKreis } : {}),
             });
@@ -177,9 +168,9 @@ export function kantenAusDefinition(
             id: kante.id,
             quelle: knotenId('schritt', kante.from),
             ziel: knotenId('schritt', kante.to),
-            beschriftung: (kante.tests ?? []).map(pruefungText).join(
-                kante.match === 'any' ? ' oder ' : ' und ',
-            ),
+            beschriftung: (kante.tests ?? [])
+                .map((pruefung) => pruefungText(pruefung, locale))
+                .join(kante.match === 'any' ? ` ${t.oder} ` : ` ${t.und} `),
             art: 'ablauf',
         });
     }

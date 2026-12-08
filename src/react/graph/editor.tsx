@@ -36,6 +36,7 @@ import {
     type FormularDefinition,
     type FormularFeld,
     type Knotenposition,
+    type Locale,
     type RoheDefinition,
 } from '../../core';
 import Feldmaske, {
@@ -43,6 +44,7 @@ import Feldmaske, {
     type FeldTypAuswahl,
 } from '../editor/feldmaske';
 import type { FestesFeld } from '../editor/editor';
+import { Sprachrahmen, useLocale, useTexte } from '../sprache';
 import type { Systembaustein } from '../typen';
 import {
     anordnungVergessen,
@@ -61,6 +63,7 @@ import {
 } from './kanten';
 import { knotenId, knotenRef, zielArtVon, type Knotenart } from './kennung';
 import { KNOTENARTEN } from './knoten';
+import { graphTexte } from './sprache';
 
 /**
  * Der Vorgabewert fuer `gesperrteFelder` — als Konstante und nicht als
@@ -124,6 +127,14 @@ export interface GraphEditorProps {
      * falsch, sobald die Anwendung einen eigenen Umschalter hat.
      */
     farbschema?: 'light' | 'dark' | 'system';
+    /**
+     * Sprache der festen Texte — Knoepfe, Hinweise, Kanten-Beschriftungen.
+     *
+     * Ohne Angabe Deutsch, wie vor der Einfuehrung der Option. Was der
+     * Anwender selbst eingetragen hat (Beschriftungen, Titel), bleibt, wie es
+     * ist.
+     */
+    locale?: Locale;
 }
 
 const KEINE_BAUSTEINE: Systembaustein[] = [];
@@ -150,11 +161,13 @@ const KEINE_FESTEN: FestesFeld[] = [];
  * `<ReactFlow>` stellt den Kontext nur seinen KINDERN bereit — die Komponente,
  * die das Diagramm rendert, steht darueber und saehe ihn nicht.
  */
-export default function GraphEditor(props: GraphEditorProps) {
+export default function GraphEditor({ locale, ...props }: GraphEditorProps) {
     return (
-        <ReactFlowProvider>
-            <GraphEditorInhalt {...props} />
-        </ReactFlowProvider>
+        <Sprachrahmen locale={locale}>
+            <ReactFlowProvider>
+                <GraphEditorInhalt {...props} />
+            </ReactFlowProvider>
+        </Sprachrahmen>
     );
 }
 
@@ -169,8 +182,10 @@ function GraphEditorInhalt({
     festeFelderBlock,
     systemBausteine = KEINE_BAUSTEINE,
     farbschema = 'light',
-}: GraphEditorProps) {
+}: Omit<GraphEditorProps, 'locale'>) {
     const { getIntersectingNodes } = useReactFlow();
+    const locale = useLocale();
+    const t = useTexte(graphTexte);
 
     // Die Knoten-Kennung mit Praefix, nicht der nackte Name: sonst waere
     // eine Gruppe `g1` von einem Feld `g1` nicht zu unterscheiden.
@@ -179,8 +194,8 @@ function GraphEditorInhalt({
     const zyklen = useMemo(() => sichtbarkeit(gelesen).zyklen, [gelesen]);
 
     const strukturKnoten = useMemo(
-        () => knotenAusDefinition(gelesen),
-        [gelesen],
+        () => knotenAusDefinition(gelesen, locale),
+        [gelesen, locale],
     );
 
     const regelEntfernenUndMelden = useCallback(
@@ -252,6 +267,7 @@ function GraphEditorInhalt({
             gelesen,
             zyklen,
             unterkante + nachher.length * 96,
+            locale,
         )) {
             aus.push({
                 id: regel.id,
@@ -271,6 +287,7 @@ function GraphEditorInhalt({
     }, [
         gelesen,
         gesperrteFelder,
+        locale,
         regelEntfernenUndMelden,
         strukturKnoten,
         systemBausteine,
@@ -279,7 +296,7 @@ function GraphEditorInhalt({
 
     const gebauteKanten = useMemo<Edge[]>(
         () =>
-            kantenAusDefinition(gelesen, zyklen).map((kante) => ({
+            kantenAusDefinition(gelesen, zyklen, locale).map((kante) => ({
                 id: kante.id,
                 source: kante.quelle,
                 target: kante.ziel,
@@ -290,7 +307,7 @@ function GraphEditorInhalt({
                     ? { style: { stroke: '#dc2626', strokeDasharray: '4 4' } }
                     : {}),
             })),
-        [gelesen, zyklen],
+        [gelesen, locale, zyklen],
     );
 
     const [knoten, setKnoten, onKnotenChange] = useNodesState(gebaut);
@@ -540,13 +557,13 @@ function GraphEditorInhalt({
     const feldAnlegen = useCallback(() => {
         const feld: FormularFeld = {
             name: naechsterFeldname(gelesen),
-            label: 'Neues Feld',
+            label: t.neuesFeld,
             type: 'text',
         };
 
         onChange(feldHinzufuegen(gelesen, feld));
         setGewaehlt(knotenId('feld', feld.name));
-    }, [gelesen, onChange]);
+    }, [gelesen, onChange, t]);
 
     /**
      * Legt ein Feld aus dem Katalog an — mit festem Schluessel.
@@ -667,7 +684,7 @@ function GraphEditorInhalt({
             const naechste = rahmenHinzufuegen(
                 gelesen,
                 art,
-                art === 'group' ? 'Neue Gruppe' : 'Neuer Schritt',
+                art === 'group' ? t.neueGruppe : t.neuerSchritt,
             );
 
             onChange(naechste);
@@ -682,7 +699,7 @@ function GraphEditorInhalt({
                 );
             }
         },
-        [gelesen, onChange, rahmen],
+        [gelesen, onChange, rahmen, t],
     );
 
     const anordnungZuruecksetzen = useCallback(() => {
@@ -695,12 +712,12 @@ function GraphEditorInhalt({
         <div className="pm-fb-graph" style={{ height: hoehe }}>
             <div className="pm-fb-graph__leiste">
                 <button type="button" className="pm-fb-knopf" onClick={feldAnlegen}>
-                    Feld hinzufügen
+                    {t.feldHinzufuegen}
                 </button>
 
                 {festeFelderBlock !== undefined && festeFelder.length > 0 && (
                     <button type="button" className="pm-fb-knopf" onClick={blockAnlegen}>
-                        {festeFelderBlock} ergänzen
+                        {t.blockErgaenzen(festeFelderBlock)}
                     </button>
                 )}
 
@@ -708,13 +725,13 @@ function GraphEditorInhalt({
                     <select
                         className="pm-fb-knopf"
                         value=""
-                        aria-label="Festes Feld hinzufügen"
+                        aria-label={t.festesFeldHinzufuegen}
                         onChange={(e) => {
                             festesFeldAnlegen(e.target.value);
                             e.currentTarget.value = '';
                         }}
                     >
-                        <option value="">Festes Feld hinzufügen …</option>
+                        <option value="">{t.festesFeldWaehlen}</option>
                         {festeFelder.map((f) => (
                             <option
                                 key={f.schluessel}
@@ -736,7 +753,7 @@ function GraphEditorInhalt({
                     className="pm-fb-knopf"
                     onClick={() => rahmenAnlegen('group')}
                 >
-                    Gruppe hinzufügen
+                    {t.gruppeHinzufuegen}
                 </button>
 
                 <button
@@ -744,7 +761,7 @@ function GraphEditorInhalt({
                     className="pm-fb-knopf"
                     onClick={() => rahmenAnlegen('step')}
                 >
-                    Schritt hinzufügen
+                    {t.schrittHinzufuegen}
                 </button>
 
                 <BedingungAnlegen
@@ -757,15 +774,13 @@ function GraphEditorInhalt({
                     className="pm-fb-knopf pm-fb-knopf--still"
                     onClick={anordnungZuruecksetzen}
                 >
-                    Anordnung zurücksetzen
+                    {t.anordnungZuruecksetzen}
                 </button>
             </div>
 
             {zyklen.length > 0 && (
                 <p className="pm-fb-graph__warnung" role="status">
-                    {zyklen.length === 1
-                        ? 'Eine Bedingung hängt im Kreis und wird nicht angewendet.'
-                        : `${zyklen.length} Bedingungen hängen im Kreis und werden nicht angewendet.`}
+                    {t.kreise(zyklen.length)}
                 </p>
             )}
 
@@ -806,7 +821,7 @@ function GraphEditorInhalt({
                                 className="pm-fb-knopf pm-fb-knopf--still"
                                 onClick={() => setGewaehlt(null)}
                             >
-                                Schließen
+                                {t.schliessen}
                             </button>
                         </div>
 
@@ -817,7 +832,7 @@ function GraphEditorInhalt({
                             steht im Layout, und die muss man benennen koennen.
                         */}
                         <label className="pm-fb-graph__feld">
-                            <span>Liegt in</span>
+                            <span>{t.liegtIn}</span>
                             <select
                                 value={rahmenVonFeld(gelesen, gewaehltesFeld.name) ?? ''}
                                 onChange={(e) =>
@@ -830,10 +845,10 @@ function GraphEditorInhalt({
                                     )
                                 }
                             >
-                                <option value="">Formular (kein Rahmen)</option>
+                                <option value="">{t.keinRahmen}</option>
                                 {rahmen.map((eintrag) => (
                                     <option key={eintrag.id} value={eintrag.id}>
-                                        {eintrag.art === 'group' ? 'Gruppe' : 'Schritt'}
+                                        {eintrag.art === 'group' ? t.gruppe : t.schritt}
                                         {': '}
                                         {eintrag.titel}
                                     </option>
@@ -850,7 +865,7 @@ function GraphEditorInhalt({
                             Und zurueck kam man ueber die Geste gar nicht.
                         */}
                         <label className="pm-fb-graph__feld">
-                            <span>Steht neben</span>
+                            <span>{t.stehtNeben}</span>
                             <select
                                 value={nebenFeld}
                                 onChange={(e) => {
@@ -870,7 +885,7 @@ function GraphEditorInhalt({
                                     );
                                 }}
                             >
-                                <option value="">Eigene Zeile</option>
+                                <option value="">{t.eigeneZeile}</option>
                                 {nebenKandidaten.map((kandidat) => (
                                     <option key={kandidat.name} value={kandidat.name}>
                                         {kandidat.label || kandidat.name}
@@ -912,7 +927,7 @@ function GraphEditorInhalt({
                                     setGewaehlt(null);
                                 }}
                             >
-                                Feld entfernen
+                                {t.feldEntfernen}
                             </button>
                         )}
                     </aside>
@@ -922,19 +937,19 @@ function GraphEditorInhalt({
                     <aside className="pm-fb-graph__maske">
                         <div className="pm-fb-knoten__zeile">
                             <strong>
-                                {gewaehlterRahmen.art === 'group' ? 'Gruppe' : 'Schritt'}
+                                {gewaehlterRahmen.art === 'group' ? t.gruppe : t.schritt}
                             </strong>
                             <button
                                 type="button"
                                 className="pm-fb-knopf pm-fb-knopf--still"
                                 onClick={() => setGewaehlt(null)}
                             >
-                                Schließen
+                                {t.schliessen}
                             </button>
                         </div>
 
                         <label className="pm-fb-graph__feld">
-                            <span>Titel</span>
+                            <span>{t.titel}</span>
                             <input
                                 className="pm-fb-eingabe"
                                 value={gewaehlterRahmen.titel}
@@ -950,11 +965,11 @@ function GraphEditorInhalt({
 
                         {gewaehlterRahmen.art === 'group' && (
                             <label className="pm-fb-graph__feld">
-                                <span>Als Matrix — Spalten, eine je Zeile</span>
+                                <span>{t.matrix}</span>
                                 <textarea
                                     className="pm-fb-eingabe pm-fb-eingabe--mehrzeilig"
                                     rows={4}
-                                    placeholder={'Sehr gut\nGut\nGeht so\nSchlecht'}
+                                    placeholder={t.matrixBeispiel}
                                     value={(gewaehlterRahmen.matrix ?? []).join('\n')}
                                     onChange={(e) => {
                                         const spalten = e.target.value.split('\n');
@@ -975,14 +990,7 @@ function GraphEditorInhalt({
                                         );
                                     }}
                                 />
-                                <small className="pm-fb-hinweis">
-                                    Ab zwei Spalten stehen die Fragen dieser Gruppe
-                                    nebeneinander in einer Tabelle statt untereinander.
-                                    Jede Frage bleibt eine eigene Antwort — die Spalten
-                                    sind nur die Darstellung. Damit die Antworten
-                                    geprüft werden, müssen dieselben Werte auch als
-                                    Optionen an den Feldern stehen.
-                                </small>
+                                <small className="pm-fb-hinweis">{t.matrixHinweis}</small>
                             </label>
                         )}
 
@@ -1001,7 +1009,7 @@ function GraphEditorInhalt({
                                 setGewaehlt(null);
                             }}
                         >
-                            Rahmen auflösen (Felder bleiben)
+                            {t.rahmenAufloesen}
                         </button>
                     </aside>
                 )}
@@ -1052,6 +1060,7 @@ function BedingungAnlegen({
         ziel: { kind: 'field' | 'group' | 'step'; ref: string },
     ) => void;
 }) {
+    const t = useTexte(graphTexte);
     const felder = knoten.filter((eintrag) => eintrag.art === 'feld');
     const [feld, setFeld] = useState('');
     const [ziel, setZiel] = useState('');
@@ -1074,9 +1083,9 @@ function BedingungAnlegen({
     return (
         <div className="pm-fb-graph__anlegen">
             <label className="pm-fb-graph__feld">
-                <span>Wenn ausgefüllt</span>
+                <span>{t.wennAusgefuellt}</span>
                 <select value={feld} onChange={(e) => setFeld(e.target.value)}>
-                    <option value="">Feld wählen</option>
+                    <option value="">{t.feldWaehlen}</option>
                     {felder.map((eintrag) => (
                         <option key={eintrag.id} value={eintrag.ref}>
                             {eintrag.titel}
@@ -1086,9 +1095,9 @@ function BedingungAnlegen({
             </label>
 
             <label className="pm-fb-graph__feld">
-                <span>zeige</span>
+                <span>{t.zeige}</span>
                 <select value={ziel} onChange={(e) => setZiel(e.target.value)}>
-                    <option value="">Ziel wählen</option>
+                    <option value="">{t.zielWaehlen}</option>
                     {knoten
                         .filter((eintrag) => eintrag.ref !== feld)
                         .map((eintrag) => (
@@ -1105,7 +1114,7 @@ function BedingungAnlegen({
                 onClick={anlegen}
                 disabled={!feld || !ziel}
             >
-                Bedingung anlegen
+                {t.bedingungAnlegen}
             </button>
         </div>
     );

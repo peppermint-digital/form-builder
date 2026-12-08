@@ -4,8 +4,10 @@ import {
     type FormularDefinition,
     type Knotengroesse,
     type Knotenposition,
+    type Locale,
 } from '../../core';
 import { knotenId, type Knotenart } from './kennung';
+import { graphTexteFuer } from './sprache';
 
 /**
  * Die Masse, nach denen der Graph aufgebaut wird.
@@ -85,7 +87,10 @@ export interface GraphKnoten {
  */
 export function knotenAusDefinition(
     definition: FormularDefinition,
+    /** Sprache der Ersatztitel unbenannter Rahmen. Ohne Angabe Deutsch. */
+    locale: Locale = 'de',
 ): GraphKnoten[] {
+    const t = graphTexteFuer(locale);
     const gespeichert = definition.graph?.positions ?? {};
     const groessen = definition.graph?.sizes ?? {};
     const gebaut: GraphKnoten[] = [];
@@ -179,7 +184,7 @@ export function knotenAusDefinition(
                 position: gueltigePosition(gespeichert[eigeneId], eltern) ?? { x, y },
                 breite: 0,
                 hoehe: 0,
-                titel: eintrag.title || (art === 'gruppe' ? 'Gruppe' : 'Schritt'),
+                titel: eintrag.title || (art === 'gruppe' ? t.gruppe : t.schritt),
             });
 
             // In einem Rahmen wird immer gestapelt: er ist ein Ausschnitt des
