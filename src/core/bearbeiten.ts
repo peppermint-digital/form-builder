@@ -285,7 +285,11 @@ export function feldAendern(
     const neuerName = aenderungen.name;
 
     const neueFelder = fields.map((feld) =>
-        feld.name === name ? { ...feld, ...aenderungen } : feld,
+        feld.name === name
+            ? 'options' in aenderungen
+                ? mitLabels({ ...feld, ...aenderungen }, 'optionLabels', aenderungen.options)
+                : { ...feld, ...aenderungen }
+            : feld,
     );
 
     if (!neuerName || neuerName === name) {
@@ -306,6 +310,40 @@ export function feldAendern(
                 : knoten,
         ),
     };
+}
+
+/**
+ * Beschneidet eine Zuordnung `wert → anzeige` auf die Werte, die es noch gibt.
+ *
+ * Wird eine Option oder Spalte entfernt oder umbenannt, faellt ihre
+ * Beschriftung weg. Bliebe sie stehen, waere sie eine Waise: unsichtbar,
+ * nirgends zu pflegen — und sie spraenge wieder ein, sobald jemand einen
+ * Wert gleichen Namens neu anlegt, mit einer Beschriftung, die zu etwas
+ * anderem gehoerte. Bleibt nichts uebrig, verschwindet der Schluessel ganz.
+ */
+function mitLabels<T extends object, K extends 'optionLabels' | 'spaltenLabels'>(
+    ziel: T & Partial<Record<K, Record<string, string>>>,
+    schluessel: K,
+    werte: readonly unknown[] | undefined,
+): T {
+    const labels = ziel[schluessel];
+
+    if (labels === undefined || labels === null || typeof labels !== 'object') {
+        return ziel;
+    }
+
+    const gueltig = new Set(
+        (Array.isArray(werte) ? werte : []).map((w) => String(w).trim()),
+    );
+    const behalten = Object.fromEntries(
+        Object.entries(labels).filter(([wert]) => gueltig.has(wert)),
+    );
+
+    const { [schluessel]: _weg, ...ohne } = ziel;
+
+    return (
+        Object.keys(behalten).length > 0 ? { ...ohne, [schluessel]: behalten } : ohne
+    ) as T;
 }
 
 /**
@@ -666,7 +704,10 @@ export function rahmenAendern(
             // der Editor kennt es nicht und darf es deshalb nicht verwerfen.
             const bisher = eintrag.type === 'group' ? eintrag.matrix : undefined;
 
-            return { ...geaendert, matrix: { ...bisher, ...matrix } };
+            return {
+                ...geaendert,
+                matrix: mitLabels({ ...bisher, ...matrix }, 'spaltenLabels', matrix.spalten),
+            };
         });
 
     return { ...gesichert, layout: gehen(gesichert.layout) };

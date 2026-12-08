@@ -176,7 +176,8 @@ verglichen wird der **Wert**. Fehlt ein Eintrag oder ist er leer, steht der
 Wert da. Eine eigene `Matrix`-Komponente bekommt die Spaltenköpfe als
 `spaltenLabels?: string[]` (gleiche Reihenfolge wie `spalten`); `anzeigeVon(labels, wert)`
 schlägt eine einzelne Anzeige nach. Die Editoren pflegen beides nicht, werfen
-es beim Bearbeiten aber auch nicht weg.
+es beim Bearbeiten aber auch nicht weg — nur wenn eine Option oder Spalte
+entfernt oder umbenannt wird, fällt ihre Beschriftung mit (keine Waisen).
 
 ## Installation
 

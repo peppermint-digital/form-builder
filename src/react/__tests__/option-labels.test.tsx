@@ -159,7 +159,7 @@ describe('Editoren verlieren optionLabels und spaltenLabels nicht', () => {
         expect(danach.fields[0]!.optionLabels).toEqual(englisch);
     });
 
-    it('UmfrageBuilder: eine Option umbenennen behaelt optionLabels', () => {
+    it('UmfrageBuilder: eine Option umbenennen behaelt die anderen, die umbenannte faellt weg', () => {
         const onChange = vi.fn();
         render(<UmfrageBuilder definition={mitLabels()} onChange={onChange} />);
 
@@ -167,7 +167,8 @@ describe('Editoren verlieren optionLabels und spaltenLabels nicht', () => {
 
         const danach = onChange.mock.calls.at(-1)![0] as FormularDefinition;
         expect(danach.fields[0]!.options).toEqual(['Ja', 'Nö']);
-        expect(danach.fields[0]!.optionLabels).toEqual(englisch);
+        // „No" gehoerte zu „Nein" — an „Nö" haengt es nicht.
+        expect(danach.fields[0]!.optionLabels).toEqual({ Ja: 'Yes' });
     });
 
     it('GraphEditor: Matrix-Spalten aendern behaelt spaltenLabels', () => {
@@ -199,5 +200,35 @@ describe('Editoren verlieren optionLabels und spaltenLabels nicht', () => {
             spaltenLabels: englisch,
         });
         expect(danach.fields[0]!.optionLabels).toEqual(englisch);
+    });
+
+    it('GraphEditor: eine Matrix-Spalte entfernen nimmt ihre Beschriftung mit', () => {
+        const onChange = vi.fn();
+        const definition: FormularDefinition = {
+            fields: [feld('radio')],
+            layout: [
+                {
+                    type: 'group',
+                    id: 'g1',
+                    title: 'Bewertung',
+                    matrix: { spalten: ['Ja', 'Nein', 'Egal'], spaltenLabels: { ...englisch, Egal: 'Whatever' } },
+                    children: [{ type: 'row', columns: [['teilnahme']] }],
+                },
+            ],
+        };
+        const { container } = render(<GraphEditor definition={definition} onChange={onChange} />);
+
+        fireEvent.click(
+            within(container.querySelector('.react-flow') as HTMLElement).getByText('Bewertung'),
+        );
+        fireEvent.change(screen.getByDisplayValue(/Ja\s+Nein\s+Egal/), {
+            target: { value: 'Ja\nNein' },
+        });
+
+        const danach = onChange.mock.calls.at(-1)![0] as FormularDefinition;
+        expect((danach.layout![0] as LayoutGruppe).matrix).toEqual({
+            spalten: ['Ja', 'Nein'],
+            spaltenLabels: englisch,
+        });
     });
 });
